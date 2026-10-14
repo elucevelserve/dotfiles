@@ -91,4 +91,8 @@ pacman = [
   "qemu-full",
   "dnsmasq",
   "php",
+  "nodejs",
+  "npm",
+  "pnpm",
+  "dotnet-sdk",
 ]
