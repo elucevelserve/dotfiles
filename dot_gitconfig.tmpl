@@ -8,6 +8,8 @@
 [user]
 	email = {{ .git_user_email | quote }}
 	name = {{ .git_user_name | quote }}
+[credential]
+	helper = /usr/lib/git-core/git-credential-libsecret
 [credential "https://github.com"]
 	helper = 
 	helper = !/usr/bin/gh auth git-credential
