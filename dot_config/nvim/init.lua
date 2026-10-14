@@ -72,6 +72,7 @@ vim.keymap.set('n', '<leader><space>', function() Snacks.picker.smart() end, { d
 vim.keymap.set('n', '<leader>/',       function() Snacks.picker.grep() end, { desc = 'Grep' })
 vim.keymap.set('n', '<leader>ff',      function() Snacks.picker.files() end, { desc = 'Find Files' })
 vim.keymap.set('n', '<leader>fb',      function() Snacks.picker.buffers() end, { desc = 'Buffers' })
+vim.keymap.set('n', '<leader>e',       function() Snacks.explorer() end, { desc = 'File Explorer' })
 vim.keymap.set('n', '<leader>sh',      function() Snacks.picker.help() end, { desc = 'Help Pages' })
 
 -- syntax
