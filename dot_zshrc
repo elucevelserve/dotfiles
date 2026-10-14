@@ -115,5 +115,8 @@ mkcd(){
 export EDITOR=nvim
 export DOTNET_CLI_TELEMETRY_OPTOUT=1
 
+# Arch doesn't add ~/.local/bin; installers expect it to be on PATH
+case ":$PATH:" in *:"$HOME/.local/bin":*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac
+
 eval "$(mise activate zsh)"
 
