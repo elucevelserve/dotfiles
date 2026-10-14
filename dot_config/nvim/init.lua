@@ -44,16 +44,16 @@ vim.pack.add{
   { src = 'https://github.com/rafamadriz/friendly-snippets' }
 }
 
--- mason installs the servers; enabling is explicit (lspconfig names)
-local servers = { 'clangd', 'html', 'lua_ls', 'pylsp', 'rust_analyzer', 'roslyn_ls', 'phpactor' }
+-- lsp: base servers declared here; per-machine installs auto-enable
+local base_servers = { 'clangd', 'html', 'lua_ls', 'pylsp', 'rust_analyzer', 'roslyn_ls', 'phpactor' }
 
 require('mason').setup()
 require('mason-lspconfig').setup({
-  automatic_enable = false,
-  ensure_installed = servers,
+  automatic_enable = { exclude = {} },
+  ensure_installed = base_servers,
 })
 
-vim.lsp.enable(servers)
+vim.lsp.enable(base_servers)
 
 -- completion
 local cmp = require('blink.cmp')
