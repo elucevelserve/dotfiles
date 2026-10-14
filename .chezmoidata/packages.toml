@@ -90,4 +90,5 @@ pacman = [
   "virt-manager",
   "qemu-full",
   "dnsmasq",
+  "php",
 ]
