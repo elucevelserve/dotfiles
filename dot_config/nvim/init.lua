@@ -45,7 +45,7 @@ vim.pack.add{
 }
 
 -- lsp: base servers declared here; per-machine installs auto-enable
-local base_servers = { 'clangd', 'html', 'lua_ls', 'pylsp', 'rust_analyzer', 'roslyn_ls', 'phpactor' }
+local base_servers = { 'clangd', 'html', 'lua_ls', 'pylsp', 'rust_analyzer', 'roslyn_ls', 'intelephense' }
 
 require('mason').setup()
 require('mason-lspconfig').setup({
