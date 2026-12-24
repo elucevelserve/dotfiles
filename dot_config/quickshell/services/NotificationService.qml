@@ -79,7 +79,7 @@ Singleton {
         summary: n.summary || "",
         body: n.body || "",
         image: image,
-        urgency: n.urgency || 1,
+        urgency: n.urgency ?? 1, // 0 is low
         dnd: f.arrivedDuringDnd === true,
         time: f.time || 0
       })
@@ -106,7 +106,7 @@ Singleton {
       if (item.image) args.push("-h", "string:image-path:" + item.image)
       if (item.dnd) args.push("-h", "boolean:x-restore-dnd:true")
       if (item.time) args.push("-h", "string:x-restore-time:" + item.time)
-      args.push(item.summary, item.body || "")
+      args.push("--", item.summary, item.body || "")
       Quickshell.execDetached(args)
     }
   }
@@ -212,7 +212,7 @@ Singleton {
       if (typeof v === "boolean") args.push("-h", "boolean:" + key + ":" + v)
       else args.push("-h", "string:" + key + ":" + String(v))
     }
-    args.push(notif.summary || "", notif.body || "")
+    args.push("--", notif.summary || "", notif.body || "")
     Quickshell.execDetached(args)
   }
 
