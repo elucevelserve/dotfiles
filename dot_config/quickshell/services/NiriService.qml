@@ -21,12 +21,12 @@ Singleton {
           const evt = JSON.parse(line)
           if (evt.WorkspacesChanged) {
             const ws = evt.WorkspacesChanged.workspaces || []
-            const active = ws.find(w => w.is_active)
-            if (active) root.activeWorkspaceId = active.id
+            // is_active is per monitor; only one workspace is focused
+            const focused = ws.find(w => w.is_focused)
+            if (focused) root.activeWorkspaceId = focused.id
             root.workspaces = ws
           } else if (evt.WorkspaceActivated) {
-            const id = evt.WorkspaceActivated.id
-            if (id !== undefined && id !== null) root.activeWorkspaceId = id
+            if (evt.WorkspaceActivated.focused) root.activeWorkspaceId = evt.WorkspaceActivated.id
           } else if (evt.WorkspaceActiveWindowChanged) {
             const wsId = evt.WorkspaceActiveWindowChanged.workspace_id
             const newActive = evt.WorkspaceActiveWindowChanged.active_window_id
