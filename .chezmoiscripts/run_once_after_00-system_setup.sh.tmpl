@@ -17,6 +17,9 @@ sudo systemctl enable --now cups
 
 # firewalld
 sudo systemctl enable --now firewalld
+# let avahi through (udp 5353, per ArchWiki)
+sudo firewall-cmd --quiet --permanent --add-service=mdns
+sudo firewall-cmd --quiet --add-service=mdns
 
 # libvirt: socket activation
 sudo systemctl enable --now libvirtd.socket virtlogd.socket
