@@ -77,6 +77,7 @@ Singleton {
     if (!value || value.length === 0) return ""
     if (value.indexOf("://") !== -1) return value
     if (value.startsWith("/")) return "file://" + value
-    return value
+    // anything else is a theme icon name ("" when the theme doesn't have it)
+    return Quickshell.iconPath(value, true)
   }
 }
