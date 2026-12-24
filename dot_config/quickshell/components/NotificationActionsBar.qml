@@ -32,6 +32,7 @@ Row {
     model: root.actions
     delegate: ActionButton {
       required property var modelData
+      required property int index
       text: modelData ? (modelData.label || "") : ""
       visible: text.length > 0
       onClicked: root.invoke(index)
