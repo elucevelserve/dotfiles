@@ -1,12 +1,19 @@
 #!/bin/bash
 set -euo pipefail
 
-# packages
-sudo pacman -S --needed --noconfirm {{ range .packages.core.pacman }}{{ . }} {{ end }}
+# packages: -Syu because arch doesn't support partial upgrades
+sudo pacman -Syu --needed --noconfirm {{ range .packages.core.pacman }}{{ . }} {{ end }}
 sudo pacman -S --needed --noconfirm {{ range .packages.plasma.pacman }}{{ . }} {{ end }}
 sudo pacman -S --needed --noconfirm {{ range .packages.network.pacman }}{{ . }} {{ end }}
 {{ if .printing }}sudo pacman -S --needed --noconfirm {{ range .packages.printing.pacman }}{{ . }} {{ end }}{{ end }}
 sudo pacman -S --needed --noconfirm {{ range .packages.niri.pacman }}{{ . }} {{ end }}
 sudo pacman -S --needed --noconfirm {{ range .packages.apps.pacman }}{{ . }} {{ end }}
+
+# a kernel upgrade removes the running kernel's modules, which the firewall,
+# docker and libvirt steps need
+if [ ! -d "/usr/lib/modules/$(uname -r)" ]; then
+  echo "The kernel was upgraded: reboot, then run chezmoi apply again." >&2
+  exit 1
+fi
 
 echo "Packages installed."
