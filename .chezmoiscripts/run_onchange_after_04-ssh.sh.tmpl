@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+
+# this line changes when a key is added, which makes chezmoi run the script again
+{{ $keys := joinPath .chezmoi.homeDir ".ssh/authorized_keys" -}}
+# keys: {{ if stat $keys }}{{ include $keys | sha256sum }}{{ else }}none{{ end }}
+
+# ssh: keys only (per ArchWiki). Without a key that would lock out every
+# remote login, so leave passwords on until there is one.
+if ! grep -qE '^[^#]*(ssh|ecdsa|sk)-' "$HOME/.ssh/authorized_keys" 2>/dev/null; then
+  echo "ssh: no key set up yet, password logins stay on."
+  exit 0
+fi
+
+printf 'PasswordAuthentication no\nAuthenticationMethods publickey\n' |
+  sudo tee /etc/ssh/sshd_config.d/20-force_publickey_auth.conf >/dev/null
+if systemctl is-active -q sshd; then
+  sudo sshd -t
+  sudo systemctl reload sshd
+fi
+
+echo "ssh: keys only."

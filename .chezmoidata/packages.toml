@@ -38,6 +38,7 @@ pacman = [
 
 [packages.network]
 pacman = [
+  "openssh",
   "avahi",
   "nss-mdns",
   "firewalld",
