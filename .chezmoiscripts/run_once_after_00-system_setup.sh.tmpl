@@ -33,4 +33,7 @@ if [ "$SHELL" != "/usr/bin/zsh" ]; then
   sudo chsh -s /usr/bin/zsh "$USER"
 fi
 
+# rust: cargo needs a default toolchain (nvim's blink.cmp, aur builds)
+rustup default >/dev/null 2>&1 || rustup default stable
+
 echo "System setup complete."

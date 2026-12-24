@@ -18,6 +18,9 @@ pacman = [
 [packages.core]
 pacman = [
   "base-devel",
+  "rustup",
+  "unzip",
+  "snapper",
   "ly",
   "xdg-desktop-portal",
   "tuned-ppd",
@@ -28,6 +31,7 @@ pacman = [
   "noto-fonts",
   "ttf-nerd-fonts-symbols",
   "inotify-tools",
+  "libnotify",
   "htop",
   "flatpak",
 ]
