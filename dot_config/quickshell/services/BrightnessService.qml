@@ -56,14 +56,15 @@ Singleton {
     }
   }
 
+  // Without a backlight inotifywait exits at once, so don't (re)start it.
   Process {
-    running: true
+    running: root.hasBacklight
     command: [
       "sh",
       "-c",
       "inotifywait -m -e modify /sys/class/backlight/*/brightness"
     ]
-    onExited: running = true
+    onExited: running = root.hasBacklight
 
     stdout: SplitParser {
       onRead: root.refreshBrightness()
