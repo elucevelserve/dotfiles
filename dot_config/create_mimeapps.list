@@ -1,0 +1,11 @@
+[Default Applications]
+application/pdf=onlyoffice-desktopeditors.desktop
+application/vnd.openxmlformats-officedocument.presentationml.presentation=onlyoffice-desktopeditors.desktop
+application/vnd.openxmlformats-officedocument.spreadsheetml.sheet=onlyoffice-desktopeditors.desktop
+application/vnd.openxmlformats-officedocument.wordprocessingml.document=onlyoffice-desktopeditors.desktop
+inode/directory=org.kde.dolphin.desktop
+text/html=firefox.desktop
+text/plain=org.neovim.nvim.desktop
+video/mp4=vlc.desktop
+x-scheme-handler/http=firefox.desktop
+x-scheme-handler/https=firefox.desktop
