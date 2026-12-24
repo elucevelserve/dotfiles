@@ -1,6 +1,7 @@
 {{ if .kmonad }}
 (defcfg
-	input  (device-file "{{ (glob "/dev/input/by-path/*kbd*") | first }}")
+	;; built-in keyboard first, else any (a usb one would sort before it)
+	input  (device-file "{{ concat (glob "/dev/input/by-path/platform-*-kbd") (glob "/dev/input/by-path/*kbd*") | first }}")
 	output (uinput-sink "KMonad kbd")
 	fallthrough true
 )

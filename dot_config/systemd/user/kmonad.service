@@ -5,7 +5,6 @@ Description=KMonad keyboard config
 Restart=always
 RestartSec=3
 ExecStart=/usr/bin/kmonad %h/.config/kmonad/config.kbd
-Nice=-20
 
 [Install]
 WantedBy=default.target
