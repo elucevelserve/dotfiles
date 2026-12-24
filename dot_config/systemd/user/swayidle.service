@@ -1,0 +1,16 @@
+[Unit]
+Description=Lock the screen before sleep and on loginctl lock-session
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+
+[Service]
+# -w delays sleep until swaylock has locked the screen
+ExecStart=/usr/bin/swayidle -w before-sleep 'swaylock -f' lock 'swaylock -f'
+Restart=on-failure
+# swaylock runs in this cgroup; killing it on a restart would leave the
+# session locked with no password prompt
+KillMode=process
+
+[Install]
+WantedBy=niri.service
