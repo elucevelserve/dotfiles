@@ -569,8 +569,9 @@ binds {
     // The following binds move the focused window in and out of a column.
     // If the window is alone, they will consume it into the nearby column to the side.
     // If the window is already in a column, they will expel it out.
-    Mod+BracketLeft  { consume-or-expel-window-left; }
-    Mod+BracketRight { consume-or-expel-window-right; }
+    // niri matches the unshifted key: on latam that is { and }, not [ and ].
+    Mod+BraceLeft  { consume-or-expel-window-left; }
+    Mod+BraceRight { consume-or-expel-window-right; }
 
     // Consume one window from the right to the bottom of the focused column.
     Mod+Comma  { consume-window-into-column; }
@@ -607,7 +608,7 @@ binds {
 
     // Finer height adjustments when in column with other windows.
     Mod+Shift+Minus { set-window-height "-1%"; }
-    Mod+Shift+Equal { set-window-height "+1%"; }
+    Mod+Shift+Plus { set-window-height "+1%"; }
 
     // Move the focused window between the floating and the tiling layout.
     Mod+T       { toggle-window-floating; }
