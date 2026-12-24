@@ -1,0 +1,38 @@
+#!/bin/bash
+set -euo pipefail
+
+# vm disks: own btrfs subvolume (kept out of snapper's root snapshots), no copy-on-write
+images=/var/lib/libvirt/images
+if [ "$(stat -f -c %T "$images")" = "btrfs" ] && [ "$(stat -c %i "$images")" != "256" ]; then
+  if command -v btrfs >/dev/null 2>&1 && sudo rmdir "$images" 2>/dev/null; then
+    sudo btrfs subvolume create "$images"
+    sudo chattr +C "$images"
+  else
+    echo "Skipped: $images is not empty or btrfs-progs is missing." >&2
+  fi
+fi
+
+# Workaround for moby #52612 (added 2026-12): docker sets the iptables FORWARD policy
+# to DROP, which also drops vm traffic unless libvirt uses iptables instead of nftables.
+#   track:  https://github.com/moby/moby/issues/52612
+#   revise: when that is fixed, or `docker info` shows "Firewall Backend: nftables"
+#           (docker plans to make it the default)
+#   undo:   remove this block, delete the firewall_backend line from network.conf, reboot,
+#           then check that a vm has internet while docker is running
+conf=/etc/libvirt/network.conf
+if ! grep -q '^firewall_backend = "iptables"' "$conf"; then
+  sudo sed -i '/^firewall_backend/d' "$conf"
+  echo 'firewall_backend = "iptables"' | sudo tee -a "$conf" >/dev/null
+  sudo systemctl try-restart libvirtd
+fi
+
+# default nat network
+sudo virsh net-autostart default
+if ! sudo virsh net-list --name | grep -x default >/dev/null; then
+  sudo virsh net-start default
+fi
+
+# save running vms on host shutdown
+sudo systemctl enable --now libvirt-guests
+
+echo "libvirt configured."
