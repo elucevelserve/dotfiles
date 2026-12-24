@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Services.UPower
 import "../theme"
 import "../states"
 import "../services"
@@ -379,24 +380,24 @@ PopupWindow {
             text: "Power Saver"
             implicitWidth: 96
             implicitHeight: 36
-            active: TunedService.currentProfile === "power-saver"
-            onTriggered: TunedService.setProfile("power-saver")
+            active: PowerProfiles.profile === PowerProfile.PowerSaver
+            onTriggered: PowerProfiles.profile = PowerProfile.PowerSaver
           }
 
           TabButton {
             text: "Balanced"
             implicitWidth: 96
             implicitHeight: 36
-            active: TunedService.currentProfile === "balanced"
-            onTriggered: TunedService.setProfile("balanced")
+            active: PowerProfiles.profile === PowerProfile.Balanced
+            onTriggered: PowerProfiles.profile = PowerProfile.Balanced
           }
 
           TabButton {
             text: "Performance"
             implicitWidth: 96
             implicitHeight: 36
-            active: TunedService.currentProfile === "performance"
-            onTriggered: TunedService.setProfile("performance")
+            active: PowerProfiles.profile === PowerProfile.Performance
+            onTriggered: PowerProfiles.profile = PowerProfile.Performance
           }
         }
       }

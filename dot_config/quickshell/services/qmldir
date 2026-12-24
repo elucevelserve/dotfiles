@@ -6,6 +6,5 @@ singleton NiriService 1.0 NiriService.qml
 singleton NiriActions 1.0 NiriActions.qml
 singleton BlueLightService 1.0 BlueLightService.qml
 singleton NotificationService 1.0 NotificationService.qml
-singleton TunedService 1.0 TunedService.qml
 singleton ProjectionService 1.0 ProjectionService.qml
 singleton AppIconService 1.0 AppIconService.qml
