@@ -45,7 +45,9 @@ Singleton {
         "mem=$(free | awk '/^Mem:/ { if ($2 > 0) printf \"%d%%\", ($3 * 100 / $2); else printf \"N/A\" }'); " +
         "disk=$(df -h / | awk 'NR==2 {print $5}'); " +
         "temp=\"N/A\"; " +
-        "for t in /sys/class/thermal/thermal_zone*/temp; do " +
+        // cpu package sensor first, else the first readable zone
+        "for z in $(grep -lx x86_pkg_temp /sys/class/thermal/thermal_zone*/type 2>/dev/null) /sys/class/thermal/thermal_zone*/type; do " +
+          "t=\"${z%type}temp\"; " +
           "if [ -r \"$t\" ]; then v=$(cat \"$t\"); " +
             "if [ \"$v\" -gt 1000 ] 2>/dev/null; then temp=$((v / 1000)); else temp=$v; fi; " +
             "temp=\"${temp}°C\"; break; fi; " +
