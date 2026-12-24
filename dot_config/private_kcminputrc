@@ -1,0 +1,6 @@
+[Libinput][1267][12448][ELAN0709:00 04F3:30A0 Mouse]
+PointerAccelerationProfile=1
+
+[Libinput][1267][12448][ELAN0709:00 04F3:30A0 Touchpad]
+NaturalScroll=true
+PointerAccelerationProfile=2
