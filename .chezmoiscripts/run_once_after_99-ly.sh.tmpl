@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-# ly: disable default getty on tty1
-sudo systemctl enable --now ly@tty1.service
-sudo systemctl disable --now getty@tty1.service 2>/dev/null || true
+# ly: replace the default getty on tty1 from the next boot (--now would end
+# the session that runs this script)
+sudo systemctl enable ly@tty1.service
+sudo systemctl disable getty@tty1.service
