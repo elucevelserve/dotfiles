@@ -30,6 +30,7 @@ pacman = [
   "pipewire",
   "pipewire-pulse",
   "wireplumber",
+  "rtkit",
   "brightnessctl",
   "noto-fonts",
   "ttf-nerd-fonts-symbols",
