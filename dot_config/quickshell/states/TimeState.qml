@@ -7,20 +7,12 @@ import "../services"
 Singleton {
   id: root
 
-  property bool calendarVisible: false
-  property Item calendarAnchorItem: null
+  readonly property bool calendarVisible: BarPopupState.activeId === "calendar"
 
   onCalendarVisibleChanged: TimeService.secondsEnabled = calendarVisible
 
   function openCalendar(widget) {
-    if (calendarVisible && calendarAnchorItem === widget) {
-      calendarVisible = false
-      return
-    }
-    ControlCenterState.visible = false
-    NotificationState.centerVisible = false
-    calendarAnchorItem = widget
-    calendarVisible = true
+    BarPopupState.toggle("calendar", widget)
   }
 
   readonly property date minuteDate: TimeService.minuteDate

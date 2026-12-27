@@ -12,8 +12,7 @@ Singleton {
   property bool dndEnabled: service.dndEnabled
   property int popupAutoDismissMs: 6000
 
-  property bool centerVisible: false
-  property Item centerAnchorItem: null
+  readonly property bool centerVisible: BarPopupState.activeId === "notifications"
   readonly property int centerWidth: 420
 
   property var _hoveredCounts: ({})
@@ -25,14 +24,7 @@ Singleton {
   }
 
   function openCenter(widget) {
-    if (centerVisible && centerAnchorItem === widget) {
-      centerVisible = false
-      return
-    }
-    ControlCenterState.visible = false
-    TimeState.calendarVisible = false
-    centerAnchorItem = widget
-    centerVisible = true
+    BarPopupState.toggle("notifications", widget)
   }
 
   function setPopupHovered(id, hovered) {

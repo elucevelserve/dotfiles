@@ -5,9 +5,9 @@ import "windows"
 
 Scope {
   Bar {}
+  CalendarWindow {}
   ControlCenterWindow {}
   NotificationCenterWindow {}
   NotificationPopupsWindow {}
   Taskbar {}
-  
 }

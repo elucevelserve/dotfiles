@@ -1,3 +1,4 @@
+singleton BarPopupState 1.0 BarPopupState.qml
 singleton TaskbarViewState 1.0 TaskbarViewState.qml
 singleton FocusedWindowState 1.0 FocusedWindowState.qml
 singleton NotificationState 1.0 NotificationState.qml

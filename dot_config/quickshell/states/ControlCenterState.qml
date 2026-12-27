@@ -3,19 +3,15 @@ import Quickshell
 import QtQuick
 
 Singleton {
-  property bool visible: false
-  property Item anchorItem: null
+  readonly property bool visible: BarPopupState.activeId === "controlCenter"
   property string activeTab: "display"
 
   function openAt(tabKey, widget) {
-    if (visible && activeTab === tabKey && anchorItem === widget) {
-      visible = false
+    if (visible && BarPopupState.activeAnchor === widget) {
+      BarPopupState.close("controlCenter")
       return
     }
-    NotificationState.centerVisible = false
-    TimeState.calendarVisible = false
     activeTab = tabKey
-    anchorItem = widget
-    visible = true
+    BarPopupState.toggle("controlCenter", widget)
   }
 }

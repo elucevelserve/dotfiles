@@ -17,7 +17,7 @@ Scope {
       // Workaround for niri #3887: popups only get keyboard focus from a
       // focusable parent, so the bar is focusable while a popup is open
       // (needed for Esc to close them).
-      focusable: ControlCenterState.visible || NotificationState.centerVisible || TimeState.calendarVisible
+      focusable: BarPopupState.anyOpen
 
       color: Theme.surface
 
