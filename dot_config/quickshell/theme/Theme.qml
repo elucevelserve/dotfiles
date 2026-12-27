@@ -19,18 +19,31 @@ Singleton {
 
   Component.onCompleted: refresh()
 
+  Timer {
+    id: monitorRestartTimer
+    interval: 2000
+    repeat: false
+    onTriggered: {
+      if (!monitorProcess.running) monitorProcess.running = true
+    }
+  }
+
   // Event-driven: react to portal SettingChanged instead of polling.
-  // dbus-monitor is part of systemd, always present on Arch.
   Process {
+    id: monitorProcess
     running: true
     command: [
       "dbus-monitor", "--session",
       "type='signal',interface='org.freedesktop.portal.Settings',member='SettingChanged',arg0='org.freedesktop.appearance',arg1='color-scheme'"
     ]
-    onExited: running = true   // restart if it dies
+    onExited: monitorRestartTimer.restart()
 
     stdout: SplitParser {
-      onRead: root.refresh()   // signal received → re-read the value
+      onRead: line => {
+        if (line.indexOf("color-scheme") !== -1) {
+          root.refresh()
+        }
+      }
     }
   }
 
@@ -61,8 +74,6 @@ Singleton {
     }
   }
 
-  // Note: NOT `readonly` — readonly breaks the binding chain so dependents
-  // (e.g., Theme.surface used by the bar) wouldn't re-evaluate when darkMode flips.
   readonly property color textPrimary: darkMode ? "#f3f4f6" : "#111827"
   readonly property color textMuted: darkMode ? "#9ca3af" : "#6b7280"
   readonly property color surface: darkMode ? "#0f172a" : "#f9fafb"

@@ -46,9 +46,9 @@ Singleton {
         "disk=$(df -h / | awk 'NR==2 {print $5}'); " +
         "temp=\"N/A\"; " +
         // cpu package sensor first, else the first readable zone
-        "for z in $(grep -lx x86_pkg_temp /sys/class/thermal/thermal_zone*/type 2>/dev/null) /sys/class/thermal/thermal_zone*/type; do " +
+        "for z in $(grep -lx x86_pkg_temp /sys/class/thermal/thermal_zone*/type 2>/dev/null || true) /sys/class/thermal/thermal_zone*/type; do " +
           "t=\"${z%type}temp\"; " +
-          "if [ -r \"$t\" ]; then v=$(cat \"$t\"); " +
+          "if [ -r \"$t\" ] && v=$(cat \"$t\" 2>/dev/null); then " +
             "if [ \"$v\" -gt 1000 ] 2>/dev/null; then temp=$((v / 1000)); else temp=$v; fi; " +
             "temp=\"${temp}°C\"; break; fi; " +
         "done; " +
