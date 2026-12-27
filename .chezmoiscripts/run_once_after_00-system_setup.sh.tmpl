@@ -4,6 +4,9 @@ set -euo pipefail
 # tuned-ppd
 sudo systemctl enable --now tuned-ppd
 
+# pacman cache cleanup
+sudo systemctl enable --now paccache.timer
+
 # docker: socket activation
 sudo systemctl enable --now docker.socket
 
