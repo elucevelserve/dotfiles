@@ -9,6 +9,10 @@ Singleton {
   property var outputs: []
   property string mode: "extend"
   property bool mirroring: false
+  property var outputsRaw: ({})
+
+  property var _cmdQueue: []
+  property var _pendingMirror: null
 
   function refresh() {
     if (readProc.running) {
@@ -17,7 +21,16 @@ Singleton {
     readProc.running = true
   }
 
+  function _isBuiltinOutput(name) {
+    return /^(eDP|LVDS|DSI)-/i.test(name)
+  }
+
   function primary() {
+    for (const name in outputsRaw) {
+      if (_isBuiltinOutput(name) && outputsRaw[name]?.logical) {
+        return { name: name, output: outputsRaw[name] }
+      }
+    }
     let best = null
     let bestKey = null
     let bestScore = Infinity
@@ -34,6 +47,17 @@ Singleton {
       }
     }
     return best ? { name: bestKey, output: best } : null
+  }
+
+  function _outputWidth(output) {
+    if (output?.logical?.width) return output.logical.width
+    const modes = output?.modes
+    if (Array.isArray(modes) && modes.length > 0) {
+      const idx = output.current_mode ?? 0
+      const m = modes[idx] || modes[0]
+      if (m?.width) return m.width
+    }
+    return 1920
   }
 
   function deriveMode() {
@@ -56,8 +80,7 @@ Singleton {
       mode = "extend"
       return
     }
-    const allOff = nonPrimary.every(o => !o.logical)
-    if (allOff) {
+    if (nonPrimary.every(o => !o.logical)) {
       mode = "single"
       return
     }
@@ -77,30 +100,49 @@ Singleton {
     return null
   }
 
-  function runNiriCommands(cmds) {
-    if (cmds.length === 0) {
+  function _enqueueCommands(cmds) {
+    _cmdQueue = _cmdQueue.concat(cmds)
+    _drainQueue()
+  }
+
+  function _drainQueue() {
+    if (applyProc.running) return
+    if (_cmdQueue.length === 0) {
+      if (_pendingMirror) {
+        const target = _pendingMirror
+        _pendingMirror = null
+        _startMirror(target.secondary, target.primary)
+      }
+      root.refresh()
       return
     }
-    applyProc.command = ["sh", "-c", cmds.join("; ")]
+    const next = _cmdQueue[0]
+    _cmdQueue = _cmdQueue.slice(1)
+    applyProc.command = next
     applyProc.running = true
   }
 
+  function _startMirror(secondary, primaryName) {
+    wlMirrorProc.command = ["wl-mirror", "--fullscreen-output", secondary, primaryName]
+    wlMirrorProc.running = true
+    mirroring = true
+    mode = "mirror"
+  }
+
   function setMode(targetMode) {
+    _pendingMirror = null
     if (targetMode === "mirror") {
       const prim = primary()
       const secondary = secondaryForMirror()
       if (!prim || !secondary) {
         return
       }
-      const turnOn = []
       if (!outputsRaw[secondary] || !outputsRaw[secondary].logical) {
-        turnOn.push("niri msg output " + secondary + " on")
+        _pendingMirror = { secondary: secondary, primary: prim.name }
+        _enqueueCommands([["niri", "msg", "output", secondary, "on"]])
+      } else {
+        _startMirror(secondary, prim.name)
       }
-      runNiriCommands(turnOn)
-      wlMirrorProc.command = ["wl-mirror", "--fullscreen-output", secondary, prim.name]
-      wlMirrorProc.running = true
-      mirroring = true
-      mode = "mirror"
       return
     }
 
@@ -114,31 +156,30 @@ Singleton {
       return
     }
     const cmds = []
-    for (const name in outputsRaw) {
+    let nextX = prim.output.logical.x + _outputWidth(prim.output)
+    const names = Object.keys(outputsRaw).sort()
+    for (const name of names) {
       if (name === prim.name) {
         continue
       }
       if (targetMode === "single") {
-        cmds.push("niri msg output " + name + " off")
+        cmds.push(["niri", "msg", "output", name, "off"])
       } else if (targetMode === "extend") {
-        cmds.push("niri msg output " + name + " on")
-        const rightX = prim.output.logical.x + (prim.output.logical.width || 0)
-        cmds.push("niri msg output " + name + " position set " + rightX + " " + prim.output.logical.y)
+        cmds.push(["niri", "msg", "output", name, "on"])
+        cmds.push(["niri", "msg", "output", name, "position", "set", String(nextX), String(prim.output.logical.y)])
+        nextX += _outputWidth(outputsRaw[name])
       }
     }
-    runNiriCommands(cmds)
-    refresh()
+    _enqueueCommands(cmds)
   }
-
-  property var outputsRaw: ({})
 
   Component.onCompleted: refresh()
 
-  Timer {
-    interval: 5000
-    repeat: true
-    running: true
-    onTriggered: root.refresh()
+  Connections {
+    target: Quickshell
+    function onScreensChanged() {
+      root.refresh()
+    }
   }
 
   Process {
@@ -157,7 +198,7 @@ Singleton {
       try {
         const data = JSON.parse(raw)
         if (data && typeof data === "object") {
-          outputsRaw = data
+          root.outputsRaw = data
           const arr = []
           const prim = root.primary()
           for (const name in data) {
@@ -170,7 +211,7 @@ Singleton {
             })
           }
           arr.sort((a, b) => a.name.localeCompare(b.name))
-          outputs = arr
+          root.outputs = arr
           root.deriveMode()
         }
       } catch (_) {}
@@ -179,6 +220,7 @@ Singleton {
 
   Process {
     id: applyProc
+    onExited: root._drainQueue()
   }
 
   Process {
@@ -187,6 +229,7 @@ Singleton {
     onExited: {
       root.mirroring = false
       root.deriveMode()
+      root.refresh()
     }
   }
 }
