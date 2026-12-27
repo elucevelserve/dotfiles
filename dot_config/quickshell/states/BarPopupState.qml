@@ -6,24 +6,31 @@ import Quickshell
 import QtQuick
 
 Singleton {
-  property var current: null
-
-  readonly property string activeId: current ? current.id : ""
-  readonly property Item activeAnchor: current ? current.anchor : null
-  readonly property bool anyOpen: current !== null
+  property string activeId: ""
+  property Item activeAnchor: null
+  property bool anyOpen: false
 
   function toggle(id, anchor) {
-    if (current && current.id === id && current.anchor === anchor) {
-      current = null
+    if (activeId === id && activeAnchor === anchor) {
+      close(id)
       return false
     }
-    current = { id: id, anchor: anchor }
+    // Close the previous popup before opening the next so Qt Wayland clears
+    // its topmost grabbing popup before the new xdg_popup is created.
+    if (activeId !== "" && activeId !== id) {
+      activeId = ""
+    }
+    activeAnchor = anchor
+    anyOpen = true
+    activeId = id
     return true
   }
 
   function close(id) {
-    if (!id || (current && current.id === id)) {
-      current = null
+    if (!id || activeId === id) {
+      activeId = ""
+      activeAnchor = null
+      anyOpen = false
     }
   }
 }
