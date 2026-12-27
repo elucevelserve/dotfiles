@@ -1,8 +1,9 @@
 #!/bin/sh
 set -e
+# qt6-core: {{ output "sh" "-c" "pkg-config --modversion Qt6Core 2>/dev/null || echo none" | trim }}
 # {{ include "dot_config/quickshell/plugins/pid-exe/PidExe.h" | sha256sum }}
 # {{ include "dot_config/quickshell/plugins/pid-exe/PidExe.cpp" | sha256sum }}
 # {{ include "dot_config/quickshell/plugins/pid-exe/plugin.cpp" | sha256sum }}
 # {{ include "dot_config/quickshell/plugins/pid-exe/qmldir" | sha256sum }}
 # {{ include "dot_config/quickshell/plugins/pid-exe/Makefile" | sha256sum }}
-make -C "$HOME/.config/quickshell/plugins/pid-exe" install
+make -C "$HOME/.config/quickshell/plugins/pid-exe" clean install
