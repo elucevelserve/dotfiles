@@ -1,7 +1,6 @@
 // BlueLightService.qml
 pragma Singleton
 import QtQuick
-import QtCore
 import Quickshell
 import Quickshell.Io
 
@@ -12,21 +11,59 @@ Singleton {
   readonly property int modeLow: 1
   readonly property int modeAuto: 2
 
-  property int mode: modeOff
-  property int activeTemperature: 3800
-  property int autoStartHour: 20
-  property int autoStartMinute: 0
-  property int autoEndHour: 7
-  property int autoEndMinute: 0
+  property alias mode: adapter.mode
+  property alias activeTemperature: adapter.activeTemperature
+  property alias autoStartHour: adapter.autoStartHour
+  property alias autoStartMinute: adapter.autoStartMinute
+  property alias autoEndHour: adapter.autoEndHour
+  property alias autoEndMinute: adapter.autoEndMinute
 
-  Settings {
-    category: "quickshell.bluelight"
-    property alias mode: root.mode
-    property alias activeTemperature: root.activeTemperature
-    property alias autoStartHour: root.autoStartHour
-    property alias autoStartMinute: root.autoStartMinute
-    property alias autoEndHour: root.autoEndHour
-    property alias autoEndMinute: root.autoEndMinute
+  property bool _loaded: false
+
+  property string _storePath: {
+    const base = Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")
+    return base + "/quickshell/bluelight.json"
+  }
+
+  FileView {
+    id: storeView
+    path: root._storePath
+    printErrors: false
+    onLoaded: {
+      root._loaded = true
+      root.applyNow()
+    }
+    onLoadFailed: {
+      root._loaded = true
+      root.applyNow()
+    }
+    onAdapterUpdated: {
+      if (root._loaded) saveTimer.restart()
+    }
+
+    JsonAdapter {
+      id: adapter
+      property int mode: root.modeOff
+      property int activeTemperature: 3800
+      property int autoStartHour: 20
+      property int autoStartMinute: 0
+      property int autoEndHour: 7
+      property int autoEndMinute: 0
+    }
+  }
+
+  Timer {
+    id: saveTimer
+    interval: 300
+    repeat: false
+    onTriggered: storeView.writeAdapter()
+  }
+
+  Timer {
+    id: applyTimer
+    interval: 40
+    repeat: false
+    onTriggered: root.applyNow()
   }
 
   function inWarmPeriod() {
@@ -41,33 +78,35 @@ Singleton {
     return currentMinutes >= startMinutes && currentMinutes < endMinutes
   }
 
-  function apply() {
+  function applyNow() {
     const warm = mode === modeLow || (mode === modeAuto && inWarmPeriod())
     const temp = warm ? activeTemperature : 6500
-    cmd.exec(["busctl", "--user", "set-property", "rs.wl-gammarelay",
-      "/", "rs.wl.gammarelay", "Temperature", "q", String(temp)])
+    Quickshell.execDetached([
+      "busctl", "--user", "set-property", "rs.wl-gammarelay",
+      "/", "rs.wl.gammarelay", "Temperature", "q", String(temp)
+    ])
+  }
+
+  function apply() {
+    applyTimer.restart()
   }
 
   function setMode(targetMode) {
     mode = targetMode
-    apply()
+    applyNow()
   }
 
   function setActiveTemperature(temp) {
-    activeTemperature = temp
-    apply()
+    activeTemperature = Math.round(temp)
+    if (mode !== modeOff) apply()
   }
-
-  Component.onCompleted: setMode(mode)
 
   Connections {
     target: TimeService
     function onTickMinutes() {
       if (root.mode === root.modeAuto) {
-        root.apply()
+        root.applyNow()
       }
     }
   }
-
-  Process { id: cmd }
 }

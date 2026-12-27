@@ -1,7 +1,8 @@
 [Unit]
 Description=Quickshell shell
 BindsTo=niri.service
-After=niri.service
+Wants=wl-gammarelay.service
+After=niri.service wl-gammarelay.service
 ConditionEnvironment=WAYLAND_DISPLAY
 
 [Service]
