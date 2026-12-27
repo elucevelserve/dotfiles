@@ -8,6 +8,9 @@ if ! command -v yay >/dev/null 2>&1; then
   ( cd /tmp/yay && makepkg -si --noconfirm )
 fi
 
+# delete the downloads and packages in ~/.cache/yay after installing
+yay -Y --cleanafter --save
+
 yay -S --needed --noconfirm wl-gammarelay-rs onlyoffice-bin
 
 echo "AUR packages installed."
