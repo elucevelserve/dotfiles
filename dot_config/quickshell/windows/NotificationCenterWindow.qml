@@ -18,8 +18,6 @@ PopupWindow {
   anchor.item: NotificationState.centerAnchorItem
   anchor.edges: Edges.Bottom | Edges.Right
   anchor.gravity: Edges.Bottom | Edges.Left
-  // PopupAnchor uses marginsRemoved (inward inset), so negative pushes below the bar.
-  anchor.margins.bottom: -Theme.popupGap
   anchor.adjustment: PopupAdjustment.Slide
 
   // One-way sync: outside-click dismissal (popup_done) hides us, so reflect

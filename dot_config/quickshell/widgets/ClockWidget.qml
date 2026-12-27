@@ -58,8 +58,6 @@ BarWidget {
     anchor.item: root
     anchor.edges: Edges.Bottom
     anchor.gravity: Edges.Bottom
-    // PopupAnchor uses marginsRemoved (inward inset), so negative pushes below the bar.
-    anchor.margins.bottom: -Theme.popupGap
     anchor.adjustment: PopupAdjustment.Slide
 
     onVisibleChanged: {
