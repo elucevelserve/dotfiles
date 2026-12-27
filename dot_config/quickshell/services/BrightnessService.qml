@@ -8,47 +8,65 @@ Singleton {
   id: root
 
   property int brightnessPercent: -1
-
-  // Whether any screen backlight device exists (false on VMs/desktops without
-  // one). Checked once at startup via brightnessctl -l.
   property bool hasBacklight: false
 
+  property int _pendingPercent: -1
+  property int _pendingDelta: 0
+
   function refreshBrightness() {
-    if (!readProcess.running) {
-      readProcess.running = true
+    if (!hasBacklight || readProcess.running) {
+      return
     }
+    readProcess.running = true
   }
 
   function adjustBrightness(delta) {
-    if (adjustProcess.running) {
-      return
-    }
-
-    adjustProcess.command = ["brightnessctl", "set", delta > 0 ? "+1%" : "1%-"]
-    adjustProcess.running = true
+    if (!hasBacklight) return
+    _pendingPercent = -1
+    _pendingDelta = Math.max(-20, Math.min(20, _pendingDelta + (delta > 0 ? 1 : -1)))
+    _flushWrite()
   }
 
   function setBrightness(percent) {
-    if (setProcess.running) {
+    if (!hasBacklight) return
+    _pendingDelta = 0
+    _pendingPercent = Math.max(1, Math.min(100, Math.round(percent)))
+    _flushWrite()
+  }
+
+  function _flushWrite() {
+    if (writeProcess.running) return
+
+    if (_pendingPercent >= 0) {
+      const target = _pendingPercent
+      _pendingPercent = -1
+      writeProcess.command = ["brightnessctl", "--class=backlight", "set", target + "%"]
+      writeProcess.running = true
       return
     }
 
-    setProcess.command = ["brightnessctl", "set", Math.round(percent) + "%"]
-    setProcess.running = true
+    if (_pendingDelta !== 0) {
+      const step = Math.abs(_pendingDelta)
+      const arg = _pendingDelta > 0 ? ("+" + step + "%") : (step + "%-")
+      _pendingDelta = 0
+      writeProcess.command = ["brightnessctl", "--class=backlight", "set", arg]
+      writeProcess.running = true
+    }
   }
 
   Component.onCompleted: {
     detectProcess.running = true
-    refreshBrightness()
   }
 
-  // One-time check for backlight devices
   Process {
     id: detectProcess
     command: ["brightnessctl", "-l"]
 
     onExited: {
       root.hasBacklight = detectStdout.text.indexOf("class 'backlight'") !== -1
+      if (root.hasBacklight) {
+        root.refreshBrightness()
+      }
     }
 
     stdout: StdioCollector {
@@ -56,15 +74,29 @@ Singleton {
     }
   }
 
-  // Without a backlight inotifywait exits at once, so don't (re)start it.
+  Timer {
+    id: watcherRestartTimer
+    interval: 2000
+    repeat: false
+    onTriggered: {
+      if (root.hasBacklight && !watcherProcess.running) {
+        watcherProcess.running = true
+      }
+    }
+  }
+
+  // Without a backlight inotifywait exits at once, so only run when present.
   Process {
+    id: watcherProcess
     running: root.hasBacklight
     command: [
       "sh",
       "-c",
-      "inotifywait -m -e modify /sys/class/backlight/*/brightness"
+      "exec inotifywait -m -e modify /sys/class/backlight/*/brightness"
     ]
-    onExited: running = root.hasBacklight
+    onExited: {
+      if (root.hasBacklight) watcherRestartTimer.restart()
+    }
 
     stdout: SplitParser {
       onRead: root.refreshBrightness()
@@ -73,7 +105,7 @@ Singleton {
 
   Process {
     id: readProcess
-    command: ["brightnessctl", "-m"]
+    command: ["brightnessctl", "--class=backlight", "-m"]
 
     onExited: {
       const match = readStdout.text.match(/,(\d+)%/)
@@ -86,12 +118,13 @@ Singleton {
   }
 
   Process {
-    id: adjustProcess
-    onExited: root.refreshBrightness()
-  }
-
-  Process {
-    id: setProcess
-    onExited: root.refreshBrightness()
+    id: writeProcess
+    onExited: {
+      if (root._pendingPercent >= 0 || root._pendingDelta !== 0) {
+        root._flushWrite()
+      } else {
+        root.refreshBrightness()
+      }
+    }
   }
 }
