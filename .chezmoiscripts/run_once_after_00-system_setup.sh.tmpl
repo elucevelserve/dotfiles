@@ -34,6 +34,11 @@ grep -q '^hosts:.*mdns_minimal' /etc/nsswitch.conf || \
 # audio
 systemctl --user enable --now pipewire pipewire-pulse wireplumber
 
+# restic: enable backup timers only when credentials are already present
+if [ -f "$HOME/.config/rclone/rclone.conf" ] && [ -f "$HOME/.config/restic/password" ]; then
+  systemctl --user enable --now restic-backup.timer restic-check.timer
+fi
+
 # login shell
 if [ "$SHELL" != "/usr/bin/zsh" ]; then
   sudo chsh -s /usr/bin/zsh "$USER"
