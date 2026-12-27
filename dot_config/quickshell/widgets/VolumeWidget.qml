@@ -48,20 +48,12 @@ Row {
       return Theme.iconSpan("&#xf027;")
     }
 
-    if (percent > VolumeService.dangerPercent) {
-      return Theme.iconSpan("&#xf028;") + " " + Theme.iconSpan("&#xf071;")
-    }
-
     return Theme.iconSpan("&#xf028;")
   }
 
-  function micIcon(percent, muted) {
+  function micIcon(muted) {
     if (muted) {
       return Theme.iconSpan("&#xf131;")
-    }
-
-    if (percent > VolumeService.dangerPercent) {
-      return Theme.iconSpan("&#xf130;") + " " + Theme.iconSpan("&#xf071;")
     }
 
     return Theme.iconSpan("&#xf130;")
@@ -136,7 +128,7 @@ Row {
       font.bold: root.hasSource && !root.sourceMuted && root.sourcePercent > VolumeService.boostPercent
       textFormat: Text.RichText
       text: root.hasSource
-        ? root.sourcePercent + "% " + root.micIcon(root.sourcePercent, root.sourceMuted)
+        ? root.sourcePercent + "% " + root.micIcon(root.sourceMuted)
         : "MIC N/A"
     }
   }
