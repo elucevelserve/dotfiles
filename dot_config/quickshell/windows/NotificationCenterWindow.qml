@@ -35,6 +35,7 @@ PopupWindow {
   }
 
   Shortcut {
+    enabled: root.visible
     sequence: "Escape"
     onActivated: NotificationState.centerVisible = false
   }

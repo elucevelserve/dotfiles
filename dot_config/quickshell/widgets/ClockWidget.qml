@@ -69,6 +69,7 @@ BarWidget {
     }
 
     Shortcut {
+      enabled: detailsPopup.visible
       sequence: "Escape"
       onActivated: TimeState.calendarVisible = false
     }

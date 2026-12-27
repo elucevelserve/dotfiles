@@ -9,6 +9,7 @@ import "../services"
 import "../components"
 
 PopupWindow {
+  id: root
   visible: ControlCenterState.visible
   grabFocus: true
   implicitWidth: Theme.controlCenterWidth
@@ -45,6 +46,7 @@ PopupWindow {
   }
 
   Shortcut {
+    enabled: root.visible
     sequence: "Escape"
     onActivated: ControlCenterState.visible = false
   }
