@@ -9,17 +9,32 @@ REMOTE_NAME="gdrive"
 mkdir -p "$CONFIG_DIR" "$RCLONE_DIR"
 chmod 700 "$CONFIG_DIR" "$RCLONE_DIR"
 
+CLIENT_JSON=""
 CLIENT_ID_FILE=""
 CLIENT_SECRET_FILE=""
 SKIP_INIT=false
 
+require_arg() {
+  if [ -z "${2:-}" ]; then
+    echo "Missing value for $1" >&2
+    exit 1
+  fi
+}
+
 while [ "$#" -gt 0 ]; do
   case "$1" in
+    --client-json)
+      require_arg "$1" "${2:-}"
+      CLIENT_JSON="$2"
+      shift 2
+      ;;
     --client-id-file)
+      require_arg "$1" "${2:-}"
       CLIENT_ID_FILE="$2"
       shift 2
       ;;
     --client-secret-file)
+      require_arg "$1" "${2:-}"
       CLIENT_SECRET_FILE="$2"
       shift 2
       ;;
@@ -28,7 +43,7 @@ while [ "$#" -gt 0 ]; do
       shift
       ;;
     *)
-      echo "Usage: restic-drive-setup [--client-id-file PATH] [--client-secret-file PATH] [--skip-init]" >&2
+      echo "Usage: restic-drive-setup [--client-json PATH | --client-id-file PATH --client-secret-file PATH] [--skip-init]" >&2
       exit 1
       ;;
   esac
@@ -41,7 +56,23 @@ if [ ! -f "$PASSWORD_FILE" ]; then
   echo "IMPORTANT: Store a copy of this password off this machine; backups cannot be decrypted without it."
 fi
 
-if [ -n "$CLIENT_ID_FILE" ] && [ -n "$CLIENT_SECRET_FILE" ]; then
+if [ -n "$CLIENT_JSON" ]; then
+  OAUTH_CREDS="$(python3 - "$CLIENT_JSON" <<'PY'
+import json, sys
+
+with open(sys.argv[1]) as f:
+    data = json.load(f)
+cfg = data.get("installed") or data.get("web") or {}
+cid, csec = cfg.get("client_id", ""), cfg.get("client_secret", "")
+if not cid or not csec:
+    sys.exit("OAuth JSON missing installed.client_id or installed.client_secret")
+print(cid)
+print(csec)
+PY
+  )"
+  CLIENT_ID="${OAUTH_CREDS%%$'\n'*}"
+  CLIENT_SECRET="${OAUTH_CREDS#*$'\n'}"
+elif [ -n "$CLIENT_ID_FILE" ] && [ -n "$CLIENT_SECRET_FILE" ]; then
   CLIENT_ID="$(tr -d '\r\n' < "$CLIENT_ID_FILE")"
   CLIENT_SECRET="$(tr -d '\r\n' < "$CLIENT_SECRET_FILE")"
 else
@@ -64,6 +95,9 @@ rclone config create "$REMOTE_NAME" drive \
   chunk_size="64M"
 
 chmod 600 "$RCLONE_DIR/rclone.conf"
+if [ -n "$CLIENT_JSON" ]; then
+  echo "You can now delete $CLIENT_JSON if you don't need to keep a copy."
+fi
 
 if [ "$SKIP_INIT" = false ]; then
   if ! "$HOME/.local/bin/restic-backup" snapshots >/dev/null 2>&1; then
