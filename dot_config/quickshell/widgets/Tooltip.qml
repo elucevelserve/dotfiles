@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell
 import "../theme"
-import "../states"
 
 PopupWindow {
   id: root
@@ -16,13 +15,14 @@ PopupWindow {
   implicitWidth: tipText.implicitWidth + 16
   implicitHeight: tipText.implicitHeight + 10
 
-  anchor.window: root.panelWindow
-  anchor.rect.x: {
-    const g = anchorItem.mapToGlobal(0, 0)
-    const s = root.panelWindow.screen
-    return g.x - (s?.x ?? 0) + (anchorItem.width - implicitWidth) / 2
+  anchor.item: root.anchorItem
+  anchor.edges: root.barAtTop ? Edges.Bottom : Edges.Top
+  anchor.gravity: root.barAtTop ? Edges.Bottom : Edges.Top
+  anchor.adjustment: PopupAdjustment.Slide
+
+  onVisibleChanged: {
+    if (visible) anchor.updateAnchor()
   }
-  anchor.rect.y: root.barAtTop ? root.panelWindow.height : -implicitHeight
 
   Rectangle {
     anchors.fill: parent

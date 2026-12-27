@@ -15,9 +15,9 @@ Scope {
       required property var modelData
       screen: modelData
       // Workaround for niri #3887: popups only get keyboard focus from a
-      // focusable parent, so the bar is focusable while the CC or the
-      // notification center is open (needed for Esc to close them).
-      focusable: ControlCenterState.visible || NotificationState.centerVisible
+      // focusable parent, so the bar is focusable while a popup is open
+      // (needed for Esc to close them).
+      focusable: ControlCenterState.visible || NotificationState.centerVisible || TimeState.calendarVisible
 
       color: Theme.surface
 

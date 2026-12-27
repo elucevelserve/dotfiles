@@ -12,17 +12,36 @@ PopupWindow {
   visible: ControlCenterState.visible
   grabFocus: true
   implicitWidth: Theme.controlCenterWidth
-  implicitHeight: 320
+  implicitHeight: contentColumn.implicitHeight + 28
 
-  anchor.window: ControlCenterState.anchorWindow
-  anchor.rect.x: ControlCenterState.anchorX
-  anchor.rect.y: ControlCenterState.anchorY
+  anchor.item: ControlCenterState.anchorItem
+  anchor.edges: Edges.Bottom | Edges.Right
+  anchor.gravity: Edges.Bottom | Edges.Left
+  anchor.margins.bottom: Theme.popupGap
+  anchor.adjustment: PopupAdjustment.Slide
 
   // One-way sync: outside-click dismissal (popup_done) hides us, so reflect
   // that in state. The bar widgets drive opening via ControlCenterState.openAt().
   onVisibleChanged: {
-    if (!visible) {
+    if (visible) {
+      anchor.updateAnchor()
+      if (ControlCenterState.activeTab === "projection") {
+        ProjectionService.refresh()
+      }
+    } else {
       ControlCenterState.visible = false
+    }
+  }
+
+  Connections {
+    target: ControlCenterState
+    function onAnchorItemChanged() {
+      if (visible) anchor.updateAnchor()
+    }
+    function onActiveTabChanged() {
+      if (ControlCenterState.visible && ControlCenterState.activeTab === "projection") {
+        ProjectionService.refresh()
+      }
     }
   }
 
@@ -38,7 +57,10 @@ PopupWindow {
     border.color: Theme.notificationBorder
 
     Column {
-      anchors.fill: parent
+      id: contentColumn
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: parent.top
       anchors.margins: 14
       spacing: 12
 
@@ -452,6 +474,7 @@ PopupWindow {
   }
 
   component Stepper: Row {
+    id: stepperRoot
     property int value: 0
     signal decrement
     signal increment
@@ -478,12 +501,12 @@ PopupWindow {
       MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        onClicked: parent.parent.decrement()
+        onClicked: stepperRoot.decrement()
       }
     }
 
     Text {
-      text: String(parent.value).padStart(2, '0')
+      text: String(stepperRoot.value).padStart(2, '0')
       color: Theme.textPrimary
       font.family: Theme.fontMainFamily
       font.pixelSize: Theme.fontSize
@@ -512,7 +535,7 @@ PopupWindow {
       MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        onClicked: parent.parent.increment()
+        onClicked: stepperRoot.increment()
       }
     }
   }

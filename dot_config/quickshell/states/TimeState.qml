@@ -7,20 +7,29 @@ import "../services"
 Singleton {
   id: root
 
+  property bool calendarVisible: false
+  property Item calendarAnchorItem: null
+
+  onCalendarVisibleChanged: TimeService.secondsEnabled = calendarVisible
+
+  function openCalendar(widget) {
+    if (calendarVisible && calendarAnchorItem === widget) {
+      calendarVisible = false
+      return
+    }
+    ControlCenterState.visible = false
+    NotificationState.centerVisible = false
+    calendarAnchorItem = widget
+    calendarVisible = true
+  }
+
+  readonly property date minuteDate: TimeService.minuteDate
   readonly property date date: TimeService.date
 
-  readonly property string widgetDateTime: {
-    Qt.formatDateTime(date, "hh:mm d-MMM")
-  }
-  readonly property string widgetTime: {
-    Qt.formatDateTime(date, "hh:mm")
-  }
-  readonly property string detailedDate: {
-    Qt.formatDateTime(date, "dddd d, MMMM, yyyy")
-  }
-  readonly property string detailedTime: {
-    Qt.formatDateTime(date, "hh:mm:ss")
-  }
+  readonly property string widgetDateTime: Qt.formatDateTime(minuteDate, "hh:mm d-MMM")
+  readonly property string widgetTime: Qt.formatDateTime(minuteDate, "hh:mm")
+  readonly property string detailedDate: Qt.formatDateTime(minuteDate, "dddd d, MMMM, yyyy")
+  readonly property string detailedTime: Qt.formatDateTime(date, "hh:mm:ss")
 
   function pad2(value) {
     return value < 10 ? " " + value : "" + value
@@ -35,7 +44,7 @@ Singleton {
     const daysInMonth = new Date(year, month + 1, 0).getDate()
     const firstColumn = (firstDay.getDay() + 6) % 7
 
-    const now = TimeService.date
+    const now = TimeService.minuteDate
     const isCurrentMonth = year === now.getFullYear() && month === now.getMonth()
     const today = now.getDate()
 

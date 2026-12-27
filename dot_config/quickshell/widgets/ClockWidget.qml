@@ -1,7 +1,6 @@
 // ClockWidget.qml
 import QtQuick
 import Quickshell
-import QtQuick.Window
 import "../theme"
 import "../states"
 import "../services"
@@ -11,12 +10,15 @@ BarWidget {
   acceptedButtons: Qt.LeftButton | Qt.RightButton
 
   property bool showDateTime: true
-  property int viewYear: TimeService.date.getFullYear()
-  property int viewMonth: TimeService.date.getMonth()
+  property int viewYear: 2000
+  property int viewMonth: 0
+
+  Component.onCompleted: resetCalendarToToday()
 
   function resetCalendarToToday() {
-    viewYear = TimeService.date.getFullYear()
-    viewMonth = TimeService.date.getMonth()
+    const now = TimeService.minuteDate
+    viewYear = now.getFullYear()
+    viewMonth = now.getMonth()
   }
 
   function shiftCalendarMonth(delta) {
@@ -25,19 +27,12 @@ BarWidget {
     viewMonth = ((monthIndex % 12) + 12) % 12
   }
 
-  function positionDetailsWindow() {
-    const position = root.mapToGlobal(0, root.height + Theme.popupGap)
-    detailsWindow.x = Math.round(position.x + (root.width - detailsWindow.width) / 2)
-    detailsWindow.y = Math.round(position.y)
-  }
-
   onClicked: mouse => {
     if (mouse.button === Qt.LeftButton) {
-      if (!detailsWindow.visible) {
+      if (!detailsPopup.visible) {
         root.resetCalendarToToday()
-        root.positionDetailsWindow()
       }
-      detailsWindow.visible = !detailsWindow.visible
+      TimeState.openCalendar(root)
     }
     if (mouse.button === Qt.RightButton) {
       root.showDateTime = !root.showDateTime
@@ -53,86 +48,117 @@ BarWidget {
     font.bold: true
   }
 
-  Window {
-    id: detailsWindow
-    color: Theme.surface
-    visible: false
-    width: 260
-    height: 250
-    flags: Qt.Popup | Qt.FramelessWindowHint
+  PopupWindow {
+    id: detailsPopup
+    visible: TimeState.calendarVisible && TimeState.calendarAnchorItem === root
+    grabFocus: true
+    implicitWidth: 260
+    implicitHeight: detailsColumn.implicitHeight + 24
 
-    Column {
+    anchor.item: root
+    anchor.edges: Edges.Bottom
+    anchor.gravity: Edges.Bottom
+    anchor.margins.bottom: Theme.popupGap
+    anchor.adjustment: PopupAdjustment.Slide
+
+    onVisibleChanged: {
+      if (visible) {
+        anchor.updateAnchor()
+      } else if (TimeState.calendarAnchorItem === root) {
+        TimeState.calendarVisible = false
+      }
+    }
+
+    Shortcut {
+      sequence: "Escape"
+      onActivated: TimeState.calendarVisible = false
+    }
+
+    Rectangle {
       anchors.fill: parent
-      anchors.margins: 12
-      spacing: 6
+      color: Theme.surface
+      border.width: 1
+      border.color: Theme.notificationBorder
 
-      Text {
-        text: TimeState.detailedTime
-        color: Theme.textPrimary
-        font.family: Theme.fontMainFamily
-        font.pixelSize: Theme.fontSize
-      }
-
-      Text {
-        text: TimeState.detailedDate
-        color: Theme.textPrimary
-        font.family: Theme.fontMainFamily
-        font.pixelSize: Theme.fontSize
-      }
-
-      Text {
-        text: TimeState.calendarMonthLabelFor(root.viewYear, root.viewMonth)
-        color: Theme.textPrimary
-        font.family: Theme.fontMainFamily
-        font.pixelSize: Theme.fontSize
-      }
-
-      Row {
-        spacing: 8
+      Column {
+        id: detailsColumn
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.margins: 12
+        spacing: 6
 
         Text {
-          text: "<"
+          text: detailsPopup.visible ? TimeState.detailedTime : ""
           color: Theme.textPrimary
           font.family: Theme.fontMainFamily
           font.pixelSize: Theme.fontSize
+        }
 
-          MouseArea {
-            anchors.fill: parent
-            onClicked: root.shiftCalendarMonth(-1)
+        Text {
+          text: detailsPopup.visible ? TimeState.detailedDate : ""
+          color: Theme.textPrimary
+          font.family: Theme.fontMainFamily
+          font.pixelSize: Theme.fontSize
+        }
+
+        Text {
+          text: detailsPopup.visible ? TimeState.calendarMonthLabelFor(root.viewYear, root.viewMonth) : ""
+          color: Theme.textPrimary
+          font.family: Theme.fontMainFamily
+          font.pixelSize: Theme.fontSize
+        }
+
+        Row {
+          spacing: 8
+
+          Text {
+            text: "<"
+            color: Theme.textPrimary
+            font.family: Theme.fontMainFamily
+            font.pixelSize: Theme.fontSize
+
+            MouseArea {
+              anchors.fill: parent
+              cursorShape: Qt.PointingHandCursor
+              onClicked: root.shiftCalendarMonth(-1)
+            }
+          }
+
+          Text {
+            text: "Today"
+            color: Theme.textPrimary
+            font.family: Theme.fontMainFamily
+            font.pixelSize: Theme.fontSize
+
+            MouseArea {
+              anchors.fill: parent
+              cursorShape: Qt.PointingHandCursor
+              onClicked: root.resetCalendarToToday()
+            }
+          }
+
+          Text {
+            text: ">"
+            color: Theme.textPrimary
+            font.family: Theme.fontMainFamily
+            font.pixelSize: Theme.fontSize
+
+            MouseArea {
+              anchors.fill: parent
+              cursorShape: Qt.PointingHandCursor
+              onClicked: root.shiftCalendarMonth(1)
+            }
           }
         }
 
         Text {
-          text: "Today"
-          color: Theme.textPrimary
+          text: detailsPopup.visible ? TimeState.calendarGridRichFor(root.viewYear, root.viewMonth) : ""
+          textFormat: Text.RichText
           font.family: Theme.fontMainFamily
           font.pixelSize: Theme.fontSize
-
-          MouseArea {
-            anchors.fill: parent
-            onClicked: root.resetCalendarToToday()
-          }
-        }
-
-        Text {
-          text: ">"
           color: Theme.textPrimary
-          font.family: Theme.fontMainFamily
-          font.pixelSize: Theme.fontSize
-
-          MouseArea {
-            anchors.fill: parent
-            onClicked: root.shiftCalendarMonth(1)
-          }
         }
-      }
-
-      Text {
-        text: TimeState.calendarGridRichFor(root.viewYear, root.viewMonth)
-        textFormat: Text.RichText
-        font.family: Theme.fontMainFamily
-        font.pixelSize: Theme.fontSize
-        color: Theme.textPrimary
       }
     }
   }

@@ -59,6 +59,7 @@ Item {
             const openMenu = itemData.onlyMenu
                           || (mouse.button === Qt.RightButton && itemData.hasMenu)
             if (openMenu) {
+              menuAnchor.anchor.updateAnchor()
               menuAnchor.open()
             } else if (mouse.button === Qt.LeftButton) {
               itemData.activate()
@@ -89,13 +90,10 @@ Item {
         QsMenuAnchor {
           id: menuAnchor
           menu: itemData.menu
-          anchor.window: root.panelWindow
-          anchor.rect.x: {
-            const g = hoverArea.mapToGlobal(0, 0)
-            const s = root.panelWindow.screen
-            return g.x - (s?.x ?? 0)
-          }
-          anchor.rect.y: root.barAtTop ? root.panelWindow.height : -200
+          anchor.item: trayIcon
+          anchor.edges: root.barAtTop ? Edges.Bottom : Edges.Top
+          anchor.gravity: root.barAtTop ? Edges.Bottom : Edges.Top
+          anchor.adjustment: PopupAdjustment.Slide
         }
       }
     }
