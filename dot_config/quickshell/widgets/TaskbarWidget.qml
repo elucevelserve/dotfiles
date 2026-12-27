@@ -42,7 +42,7 @@ Item {
         anchors.fill: parent
         implicitSize: 20
         source: {
-          AppIconService.revision // re-evaluate when desktop entries load
+          void AppIconService.revision
           return AppIconService.resolveIconPath(block.modelData.app_id, block.modelData.pid)
         }
         asynchronous: true
@@ -79,7 +79,7 @@ Item {
       spacing: 0
 
       Repeater {
-        model: TaskbarViewState.groupedWindows
+        model: !TaskbarViewState.taskbarCompact ? TaskbarViewState.groupedWindows : []
         delegate: Row {
           id: groupRow
           required property int index
@@ -128,7 +128,7 @@ Item {
       spacing: 0
 
       Repeater {
-        model: NiriService.workspaces.slice().sort((a, b) => a.idx - b.idx)
+        model: TaskbarViewState.taskbarCompact ? NiriService.workspaces.slice().sort((a, b) => a.idx - b.idx) : []
         delegate: Row {
           id: slot
           required property int index
