@@ -1,0 +1,6 @@
+[Unit]
+Description=Desktop notification on restic backup failure (%i)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/notify-send -u critical "Restic backup failed" "%i failed. Run: journalctl --user -u %i -n 40"

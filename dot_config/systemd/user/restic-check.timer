@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekly integrity check for Google Drive backup
+
+[Timer]
+OnCalendar=Sun *-*-* 21:00:00
+Persistent=true
+RandomizedDelaySec=30m
+
+[Install]
+WantedBy=timers.target

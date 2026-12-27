@@ -1,0 +1,121 @@
+# Anchored to the user's home directory
+{{ .chezmoi.homeDir }}/.cache
+{{ .chezmoi.homeDir }}/.android
+{{ .chezmoi.homeDir }}/Android
+{{ .chezmoi.homeDir }}/.android-studio
+{{ .chezmoi.homeDir }}/.antigravity-ide
+{{ .chezmoi.homeDir }}/.bun
+{{ .chezmoi.homeDir }}/.BurpSuite
+{{ .chezmoi.homeDir }}/.cargo
+{{ .chezmoi.homeDir }}/.claude/debug
+{{ .chezmoi.homeDir }}/.claude/projects
+{{ .chezmoi.homeDir }}/.claude/file-history
+{{ .chezmoi.homeDir }}/.claude/session-env
+{{ .chezmoi.homeDir }}/.claude/todos
+{{ .chezmoi.homeDir }}/.dartServer
+{{ .chezmoi.homeDir }}/.dotnet
+{{ .chezmoi.homeDir }}/.dsh
+{{ .chezmoi.homeDir }}/.eclipse
+{{ .chezmoi.homeDir }}/.flutter-devtools
+{{ .chezmoi.homeDir }}/.gemini
+{{ .chezmoi.homeDir }}/.gradle
+{{ .chezmoi.homeDir }}/.java
+{{ .chezmoi.homeDir }}/.javacpp
+{{ .chezmoi.homeDir }}/.m2
+{{ .chezmoi.homeDir }}/.npm
+{{ .chezmoi.homeDir }}/.nuget
+{{ .chezmoi.homeDir }}/.oh-my-zsh
+{{ .chezmoi.homeDir }}/.ollama
+{{ .chezmoi.homeDir }}/.pdfbox.cache
+{{ .chezmoi.homeDir }}/.plastic4
+{{ .chezmoi.homeDir }}/.pub-cache
+{{ .chezmoi.homeDir }}/.rustup
+{{ .chezmoi.homeDir }}/.swt
+{{ .chezmoi.homeDir }}/.t3
+{{ .chezmoi.homeDir }}/.templateengine
+{{ .chezmoi.homeDir }}/.texlive
+{{ .chezmoi.homeDir }}/.var
+{{ .chezmoi.homeDir }}/.venvs
+{{ .chezmoi.homeDir }}/.vibe
+{{ .chezmoi.homeDir }}/.vscode
+{{ .chezmoi.homeDir }}/.vscode-server
+{{ .chezmoi.homeDir }}/.vscode-shared
+{{ .chezmoi.homeDir }}/.zcompdump*
+{{ .chezmoi.homeDir }}/.zoom
+{{ .chezmoi.homeDir }}/Applications
+{{ .chezmoi.homeDir }}/development
+{{ .chezmoi.homeDir }}/kernels
+{{ .chezmoi.homeDir }}/tmp
+{{ .chezmoi.homeDir }}/Unity
+
+# Local tool stores and caches under ~/.local
+{{ .chezmoi.homeDir }}/.local/lib
+{{ .chezmoi.homeDir }}/.local/state
+{{ .chezmoi.homeDir }}/.local/share/containers
+{{ .chezmoi.homeDir }}/.local/share/flatpak
+{{ .chezmoi.homeDir }}/.local/share/Google
+{{ .chezmoi.homeDir }}/.local/share/JetBrains
+{{ .chezmoi.homeDir }}/.local/share/mise
+{{ .chezmoi.homeDir }}/.local/share/nvim
+{{ .chezmoi.homeDir }}/.local/share/onlyoffice
+{{ .chezmoi.homeDir }}/.local/share/opencode
+{{ .chezmoi.homeDir }}/.local/share/pnpm
+{{ .chezmoi.homeDir }}/.local/share/Steam
+{{ .chezmoi.homeDir }}/.local/share/Trash
+{{ .chezmoi.homeDir }}/.local/share/uv
+
+# Heavy app/browser caches under ~/.config
+{{ .chezmoi.homeDir }}/.config/Antigravity IDE
+{{ .chezmoi.homeDir }}/.config/Code
+{{ .chezmoi.homeDir }}/.config/chromium
+{{ .chezmoi.homeDir }}/.config/chromium-headless
+{{ .chezmoi.homeDir }}/.config/intelephense
+{{ .chezmoi.homeDir }}/.config/JetBrains
+{{ .chezmoi.homeDir }}/.config/mozilla/firefox/*/cache2
+{{ .chezmoi.homeDir }}/.config/mozilla/firefox/*/gmp-*
+{{ .chezmoi.homeDir }}/.config/mozilla/firefox/*/shader-cache
+{{ .chezmoi.homeDir }}/.config/mozilla/firefox/*/storage
+{{ .chezmoi.homeDir }}/.config/mozilla/firefox/Crash Reports
+{{ .chezmoi.homeDir }}/.config/obsidian/Cache
+{{ .chezmoi.homeDir }}/.config/obsidian/Code Cache
+{{ .chezmoi.homeDir }}/.config/obsidian/Dawn*
+{{ .chezmoi.homeDir }}/.config/obsidian/GPUCache
+{{ .chezmoi.homeDir }}/.config/Open Design
+{{ .chezmoi.homeDir }}/.config/Postman
+{{ .chezmoi.homeDir }}/.config/restic/password
+{{ .chezmoi.homeDir }}/.config/t3code-v2
+{{ .chezmoi.homeDir }}/.config/unityhub
+{{ .chezmoi.homeDir }}/.config/vesktop
+
+# Universal rebuildable dependencies, caches, and build outputs
+**/node_modules
+**/.pnpm-store
+**/.dart_tool
+**/.flutter-sdk
+**/.gradle
+**/.gradle-home*
+**/.pub-cache*
+**/.next
+**/.nuxt
+**/.svelte-kit
+**/.turbo
+**/.angular
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/.venv
+**/venv
+**/target/debug
+**/target/release
+**/target/doc
+{{ .chezmoi.homeDir }}/UnityProjects/*/Library
+{{ .chezmoi.homeDir }}/UnityProjects/*/Temp
+{{ .chezmoi.homeDir }}/UnityProjects/*/Logs
+{{ .chezmoi.homeDir }}/UnityProjects/*/obj
+*.iso
+*.qcow2
+*.vdi
+*.vmdk
+*.pkg.tar.zst
+*.pkg.tar.xz

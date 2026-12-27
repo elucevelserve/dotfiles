@@ -1,0 +1,11 @@
+[Unit]
+Description=Weekly integrity check of Google Drive restic backup
+ConditionPathExists=%h/.config/restic/password
+ConditionPathExists=%h/.config/rclone/rclone.conf
+OnFailure=restic-notify-failure@%n.service
+
+[Service]
+Type=oneshot
+Nice=10
+IOSchedulingClass=idle
+ExecStart=%h/.local/bin/restic-backup check

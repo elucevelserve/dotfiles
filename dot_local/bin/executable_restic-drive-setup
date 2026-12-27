@@ -1,0 +1,79 @@
+#!/bin/bash
+set -euo pipefail
+
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/restic"
+RCLONE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/rclone"
+PASSWORD_FILE="$CONFIG_DIR/password"
+REMOTE_NAME="gdrive"
+
+mkdir -p "$CONFIG_DIR" "$RCLONE_DIR"
+chmod 700 "$CONFIG_DIR" "$RCLONE_DIR"
+
+CLIENT_ID_FILE=""
+CLIENT_SECRET_FILE=""
+SKIP_INIT=false
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --client-id-file)
+      CLIENT_ID_FILE="$2"
+      shift 2
+      ;;
+    --client-secret-file)
+      CLIENT_SECRET_FILE="$2"
+      shift 2
+      ;;
+    --skip-init)
+      SKIP_INIT=true
+      shift
+      ;;
+    *)
+      echo "Usage: restic-drive-setup [--client-id-file PATH] [--client-secret-file PATH] [--skip-init]" >&2
+      exit 1
+      ;;
+  esac
+done
+
+if [ ! -f "$PASSWORD_FILE" ]; then
+  umask 077
+  python3 -c 'import secrets; print(secrets.token_urlsafe(32))' > "$PASSWORD_FILE"
+  echo "Generated new restic password at $PASSWORD_FILE"
+  echo "IMPORTANT: Store a copy of this password off this machine; backups cannot be decrypted without it."
+fi
+
+if [ -n "$CLIENT_ID_FILE" ] && [ -n "$CLIENT_SECRET_FILE" ]; then
+  CLIENT_ID="$(tr -d '\r\n' < "$CLIENT_ID_FILE")"
+  CLIENT_SECRET="$(tr -d '\r\n' < "$CLIENT_SECRET_FILE")"
+else
+  read -r -p "Google OAuth Client ID: " CLIENT_ID
+  read -r -s -p "Google OAuth Client Secret: " CLIENT_SECRET
+  echo
+fi
+
+if [ -z "$CLIENT_ID" ] || [ -z "$CLIENT_SECRET" ]; then
+  echo "Client ID and Client Secret are required." >&2
+  exit 1
+fi
+
+echo "Configuring rclone remote '$REMOTE_NAME' (browser will open for Google OAuth)..."
+rclone config create "$REMOTE_NAME" drive \
+  client_id="$CLIENT_ID" \
+  client_secret="$CLIENT_SECRET" \
+  scope="drive.file" \
+  use_trash="false" \
+  chunk_size="64M"
+
+chmod 600 "$RCLONE_DIR/rclone.conf"
+
+if [ "$SKIP_INIT" = false ]; then
+  if ! "$HOME/.local/bin/restic-backup" snapshots >/dev/null 2>&1; then
+    echo "Initializing encrypted restic repository on Google Drive..."
+    "$HOME/.local/bin/restic-backup" init
+  else
+    echo "Restic repository already initialized."
+  fi
+fi
+
+systemctl --user daemon-reload
+systemctl --user enable --now restic-backup.timer restic-check.timer
+echo "Google Drive backup setup complete."

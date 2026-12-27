@@ -1,0 +1,120 @@
+#!/bin/bash
+set -euo pipefail
+
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/restic"
+if [ -f "$CONFIG_DIR/env" ]; then
+  set -a
+  # shellcheck source=/dev/null
+  source "$CONFIG_DIR/env"
+  set +a
+fi
+
+export RESTIC_REPOSITORY="${RESTIC_REPOSITORY:-rclone:gdrive:backups/restic-$(uname -n)}"
+if [ -z "${RESTIC_PASSWORD:-}" ] && [ -z "${RESTIC_PASSWORD_COMMAND:-}" ]; then
+  export RESTIC_PASSWORD_FILE="${RESTIC_PASSWORD_FILE:-$CONFIG_DIR/password}"
+fi
+
+# Throttle API calls and bypass Google Drive trash so restic prune frees quota immediately
+RCLONE_ARGS="serve restic --stdio --tpslimit=10 --drive-chunk-size=64M --drive-use-trash=false --fast-list"
+
+run_restic() {
+  restic -o "rclone.args=$RCLONE_ARGS" "$@"
+}
+
+acquire_lock() {
+  local lockfile="${XDG_RUNTIME_DIR:-/tmp}/restic-backup-$(id -u).lock"
+  exec 9>"$lockfile"
+  if ! flock -n 9; then
+    echo "Another restic-backup process is already running." >&2
+    exit 1
+  fi
+}
+
+wait_for_network() {
+  local i
+  for i in $(seq 1 12); do
+    if getent hosts www.googleapis.com >/dev/null 2>&1; then
+      return 0
+    fi
+    sleep 5
+  done
+  echo "Network unavailable: could not resolve www.googleapis.com." >&2
+  return 1
+}
+
+build_exclude_args() {
+  EXCLUDE_ARGS=()
+  if [ -f "$CONFIG_DIR/excludes.txt" ]; then
+    EXCLUDE_ARGS+=(--exclude-file "$CONFIG_DIR/excludes.txt")
+  fi
+  if [ -f "$CONFIG_DIR/excludes.local.txt" ]; then
+    EXCLUDE_ARGS+=(--exclude-file "$CONFIG_DIR/excludes.local.txt")
+  fi
+}
+
+run_backup() {
+  local dry_run=false
+  local arg
+  for arg in "$@"; do
+    if [ "$arg" = "--dry-run" ] || [ "$arg" = "-n" ]; then
+      dry_run=true
+    fi
+  done
+
+  acquire_lock
+  if [ "$dry_run" = false ] && [[ "$RESTIC_REPOSITORY" == rclone:* ]]; then
+    wait_for_network
+  fi
+
+  build_exclude_args
+
+  local rc=0
+  run_restic backup "$HOME" \
+    --one-file-system \
+    --exclude-caches \
+    --skip-if-unchanged \
+    --compression auto \
+    --tag automated \
+    "${EXCLUDE_ARGS[@]}" \
+    "$@" || rc=$?
+
+  # Exit 3 means restic created a snapshot despite vanished/unreadable transient files
+  if [ "$rc" -eq 3 ]; then
+    echo "Warning: backup finished with some unreadable or vanished files (exit 3)." >&2
+  elif [ "$rc" -ne 0 ]; then
+    exit "$rc"
+  fi
+
+  if [ "$dry_run" = false ]; then
+    run_restic forget \
+      --prune \
+      --group-by host,paths \
+      --keep-daily 7 \
+      --keep-weekly 4 \
+      --keep-monthly 6
+  fi
+}
+
+cmd="${1:-backup}"
+if [ "$#" -gt 0 ]; then
+  shift
+fi
+
+case "$cmd" in
+  backup)
+    run_backup "$@"
+    ;;
+  dry-run)
+    run_backup --dry-run "$@"
+    ;;
+  check)
+    acquire_lock
+    if [[ "$RESTIC_REPOSITORY" == rclone:* ]]; then
+      wait_for_network
+    fi
+    run_restic check --read-data-subset=5% "$@"
+    ;;
+  *)
+    run_restic "$cmd" "$@"
+    ;;
+esac
