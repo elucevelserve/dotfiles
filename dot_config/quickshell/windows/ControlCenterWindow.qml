@@ -292,16 +292,26 @@ BarPopupWindow {
         Slider {
           width: parent.width - 110
           from: 0
-          to: 150
+          to: VolumeService.maxPercent
           value: (VolumeService.sink && VolumeService.sink.audio) ? Math.round(VolumeService.sink.audio.volume * 100) : 0
           onMoved: VolumeService.setSinkVolume(value / 100)
         }
 
         Text {
-          text: VolumeService.sink && VolumeService.sink.audio ? (VolumeService.sink.audio.muted ? "Muted" : Math.round(VolumeService.sink.audio.volume * 100) + "%") : "N/A"
-          color: Theme.textPrimary
+          readonly property bool hasAudio: !!VolumeService.sink && !!VolumeService.sink.audio
+          readonly property int percent: hasAudio ? Math.round(VolumeService.sink.audio.volume * 100) : 0
+          readonly property bool muted: hasAudio && VolumeService.sink.audio.muted
+          text: hasAudio ? (muted ? "Muted" : percent + "%") : "N/A"
+          color: {
+            if (!hasAudio) return Theme.textPrimary
+            if (muted) return Theme.textMuted
+            if (percent > VolumeService.dangerPercent) return Theme.volumeDanger
+            if (percent > VolumeService.boostPercent) return Theme.volumeBoost
+            return Theme.textPrimary
+          }
           font.family: Theme.fontMainFamily
           font.pixelSize: Theme.fontSize
+          font.bold: hasAudio && !muted && percent > VolumeService.boostPercent
         }
       }
 
@@ -321,16 +331,26 @@ BarPopupWindow {
         Slider {
           width: parent.width - 110
           from: 0
-          to: 150
+          to: VolumeService.maxPercent
           value: (VolumeService.source && VolumeService.source.audio) ? Math.round(VolumeService.source.audio.volume * 100) : 0
           onMoved: VolumeService.setSourceVolume(value / 100)
         }
 
         Text {
-          text: VolumeService.source && VolumeService.source.audio ? (VolumeService.source.audio.muted ? "Muted" : Math.round(VolumeService.source.audio.volume * 100) + "%") : "N/A"
-          color: Theme.textPrimary
+          readonly property bool hasAudio: !!VolumeService.source && !!VolumeService.source.audio
+          readonly property int percent: hasAudio ? Math.round(VolumeService.source.audio.volume * 100) : 0
+          readonly property bool muted: hasAudio && VolumeService.source.audio.muted
+          text: hasAudio ? (muted ? "Muted" : percent + "%") : "N/A"
+          color: {
+            if (!hasAudio) return Theme.textPrimary
+            if (muted) return Theme.textMuted
+            if (percent > VolumeService.dangerPercent) return Theme.volumeDanger
+            if (percent > VolumeService.boostPercent) return Theme.volumeBoost
+            return Theme.textPrimary
+          }
           font.family: Theme.fontMainFamily
           font.pixelSize: Theme.fontSize
+          font.bold: hasAudio && !muted && percent > VolumeService.boostPercent
         }
       }
 

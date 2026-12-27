@@ -79,6 +79,8 @@ Singleton {
   readonly property color surface: darkMode ? "#0f172a" : "#f9fafb"
   readonly property color accent: darkMode ? "#60a5fa" : "#2563eb"
   readonly property color micActive: darkMode ? "#22c55e" : "#15803d"
+  readonly property color volumeBoost: darkMode ? "#fbbf24" : "#d97706"
+  readonly property color volumeDanger: darkMode ? "#f87171" : "#dc2626"
   readonly property color batteryLow: darkMode ? "#f87171" : "#dc2626"
   readonly property color batteryCharging: darkMode ? "#4ade80" : "#16a34a"
   readonly property color notificationSurface: darkMode ? "#111827" : "#ffffff"

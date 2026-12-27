@@ -11,6 +11,30 @@ Row {
   height: parent.height
   spacing: 4
 
+  readonly property bool hasSink: VolumeService.ready && !!VolumeService.sink && !!VolumeService.sink.audio
+  readonly property int sinkPercent: hasSink ? Math.round(VolumeService.sink.audio.volume * 100) : -1
+  readonly property bool sinkMuted: hasSink && VolumeService.sink.audio.muted
+
+  readonly property bool hasSource: VolumeService.ready && !!VolumeService.source && !!VolumeService.source.audio
+  readonly property int sourcePercent: hasSource ? Math.round(VolumeService.source.audio.volume * 100) : -1
+  readonly property bool sourceMuted: hasSource && VolumeService.source.audio.muted
+
+  function volumeColor(percent, muted, normalColor) {
+    if (muted) {
+      return Theme.textMuted
+    }
+
+    if (percent > VolumeService.dangerPercent) {
+      return Theme.volumeDanger
+    }
+
+    if (percent > VolumeService.boostPercent) {
+      return Theme.volumeBoost
+    }
+
+    return normalColor
+  }
+
   function volumeIcon(percent, muted) {
     if (muted) {
       return Theme.iconSpan("&#xf6a9;")
@@ -24,12 +48,20 @@ Row {
       return Theme.iconSpan("&#xf027;")
     }
 
+    if (percent > VolumeService.dangerPercent) {
+      return Theme.iconSpan("&#xf028;") + " " + Theme.iconSpan("&#xf071;")
+    }
+
     return Theme.iconSpan("&#xf028;")
   }
 
-  function micIcon(muted) {
+  function micIcon(percent, muted) {
     if (muted) {
       return Theme.iconSpan("&#xf131;")
+    }
+
+    if (percent > VolumeService.dangerPercent) {
+      return Theme.iconSpan("&#xf130;") + " " + Theme.iconSpan("&#xf071;")
     }
 
     return Theme.iconSpan("&#xf130;")
@@ -60,21 +92,14 @@ Row {
 
     Text {
       id: outputText
-      color: (VolumeService.sink && VolumeService.sink.audio && VolumeService.sink.audio.muted)
-        ? Theme.textMuted
-        : Theme.textPrimary
+      color: root.hasSink ? root.volumeColor(root.sinkPercent, root.sinkMuted, Theme.textPrimary) : Theme.textPrimary
       font.family: Theme.fontMainFamily
       font.pixelSize: Theme.fontSize
+      font.bold: root.hasSink && !root.sinkMuted && root.sinkPercent > VolumeService.boostPercent
       textFormat: Text.RichText
-      text: {
-        if (!VolumeService.ready || !VolumeService.sink || !VolumeService.sink.audio) {
-          return "VOL N/A"
-        }
-
-        const percent = Math.round(VolumeService.sink.audio.volume * 100)
-        const icon = volumeIcon(percent, VolumeService.sink.audio.muted)
-        return percent + "% " + icon
-      }
+      text: root.hasSink
+        ? root.sinkPercent + "% " + root.volumeIcon(root.sinkPercent, root.sinkMuted)
+        : "VOL N/A"
     }
   }
 
@@ -103,21 +128,16 @@ Row {
 
     Text {
       id: micText
-      color: (VolumeService.source && VolumeService.source.audio && VolumeService.source.audio.muted)
-        ? Theme.textMuted
-        : (VolumeService.micActive ? Theme.micActive : Theme.textPrimary)
+      color: root.hasSource
+        ? root.volumeColor(root.sourcePercent, root.sourceMuted, VolumeService.micActive ? Theme.micActive : Theme.textPrimary)
+        : Theme.textPrimary
       font.family: Theme.fontMainFamily
       font.pixelSize: Theme.fontSize
+      font.bold: root.hasSource && !root.sourceMuted && root.sourcePercent > VolumeService.boostPercent
       textFormat: Text.RichText
-      text: {
-        if (!VolumeService.ready || !VolumeService.source || !VolumeService.source.audio) {
-          return "MIC N/A"
-        }
-
-        const percent = Math.round(VolumeService.source.audio.volume * 100)
-        const icon = micIcon(VolumeService.source.audio.muted)
-        return percent + "% " + icon
-      }
+      text: root.hasSource
+        ? root.sourcePercent + "% " + root.micIcon(root.sourcePercent, root.sourceMuted)
+        : "MIC N/A"
     }
   }
 }

@@ -12,6 +12,10 @@ Singleton {
   readonly property var sink: Pipewire.defaultAudioSink
   readonly property var source: Pipewire.defaultAudioSource
   readonly property bool micActive: !!root.source && micLinks.linkGroups.length > 0
+  readonly property real maxVolume: 2.0
+  readonly property int maxPercent: 200
+  readonly property int boostPercent: 100
+  readonly property int dangerPercent: 150
 
   function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value))
@@ -39,7 +43,7 @@ Singleton {
     }
 
     const step = delta > 0 ? 0.01 : -0.01
-    root.sink.audio.volume = root.clamp(root.sink.audio.volume + step, 0.0, 1.5)
+    root.sink.audio.volume = root.clamp(root.sink.audio.volume + step, 0.0, root.maxVolume)
   }
 
   function adjustSourceVolume(delta) {
@@ -48,21 +52,21 @@ Singleton {
     }
 
     const step = delta > 0 ? 0.01 : -0.01
-    root.source.audio.volume = root.clamp(root.source.audio.volume + step, 0.0, 1.5)
+    root.source.audio.volume = root.clamp(root.source.audio.volume + step, 0.0, root.maxVolume)
   }
 
   function setSinkVolume(value) {
     if (!root.sink || !root.sink.audio) {
       return
     }
-    root.sink.audio.volume = root.clamp(value, 0.0, 1.5)
+    root.sink.audio.volume = root.clamp(value, 0.0, root.maxVolume)
   }
 
   function setSourceVolume(value) {
     if (!root.source || !root.source.audio) {
       return
     }
-    root.source.audio.volume = root.clamp(value, 0.0, 1.5)
+    root.source.audio.volume = root.clamp(value, 0.0, root.maxVolume)
   }
 
   PwObjectTracker {
