@@ -11,36 +11,28 @@ BarWidget {
     id: usageRow
     spacing: 12
 
-    Text {
-      color: Theme.textPrimary
-      font.family: Theme.fontMainFamily
-      font.pixelSize: Theme.fontSize
-      textFormat: Text.RichText
-      text: ResourceUsageService.cpuUsage + " " + Theme.iconSpan("&#xf2db;")
+    BarMetric {
+      sampleText: "100%"
+      text: ResourceUsageService.cpuUsage
+      icon: "\uf2db"
     }
 
-    Text {
-      color: Theme.textPrimary
-      font.family: Theme.fontMainFamily
-      font.pixelSize: Theme.fontSize
-      textFormat: Text.RichText
-      text: ResourceUsageService.memoryUsage + " " + Theme.iconSpan("&#xf538;")
+    BarMetric {
+      sampleText: "100%"
+      text: ResourceUsageService.memoryUsage
+      icon: "\uf538"
     }
 
-    Text {
-      color: Theme.textPrimary
-      font.family: Theme.fontMainFamily
-      font.pixelSize: Theme.fontSize
-      textFormat: Text.RichText
-      text: ResourceUsageService.diskUsage + " " + Theme.iconSpan("&#xf0a0;")
+    BarMetric {
+      sampleText: "100%"
+      text: ResourceUsageService.diskUsage
+      icon: "\uf0a0"
     }
 
-    Text {
-      color: Theme.textPrimary
-      font.family: Theme.fontMainFamily
-      font.pixelSize: Theme.fontSize
-      textFormat: Text.RichText
-      text: ResourceUsageService.temperature + " " + Theme.iconSpan("&#xf2c9;")
+    BarMetric {
+      sampleText: "100°C"
+      text: ResourceUsageService.temperature
+      icon: "\uf2c9"
     }
   }
 }

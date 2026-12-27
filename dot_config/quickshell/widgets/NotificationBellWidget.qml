@@ -18,21 +18,17 @@ BarWidget {
     }
   }
 
-  Text {
-    id: bellText
-    color: badgeColor()
-    font.family: Theme.fontMainFamily
-    font.pixelSize: Theme.fontSize
-    textFormat: Text.RichText
-    text: {
-      const icon = Theme.iconSpan(bellIcon())
-      if (NotificationState.dndEnabled) return icon
-      return icon + " " + NotificationState.count
-    }
+  BarMetric {
+    iconFirst: true
+    color: root.badgeColor()
+    icon: root.bellIcon()
+    iconSample: "\uf1f6"
+    sampleText: "99"
+    text: NotificationState.dndEnabled ? "" : String(NotificationState.count)
   }
 
   function bellIcon() {
-    return NotificationState.dndEnabled ? "&#xf1f6;" : "&#xf0f3;"
+    return NotificationState.dndEnabled ? "\uf1f6" : "\uf0f3"
   }
 
   function badgeColor() {

@@ -13,14 +13,10 @@ BarWidget {
   onClicked: ControlCenterState.openAt("display", root)
   onScrolled: delta => BrightnessService.adjustBrightness(delta)
 
-  Text {
-    id: brightnessText
-    color: Theme.textPrimary
-    font.family: Theme.fontMainFamily
-    font.pixelSize: Theme.fontSize
-    textFormat: Text.RichText
-    text: BrightnessService.brightnessPercent >= 0
-      ? BrightnessService.brightnessPercent + "% " + Theme.iconSpan("&#xf185;")
-      : "BRI N/A"
+  BarMetric {
+    sampleText: "100%"
+    text: BrightnessService.brightnessPercent >= 0 ? BrightnessService.brightnessPercent + "%" : "BRI N/A"
+    icon: BrightnessService.brightnessPercent >= 0 ? "\uf185" : ""
+    iconSample: "\uf185"
   }
 }

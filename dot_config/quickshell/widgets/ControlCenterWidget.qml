@@ -11,9 +11,9 @@ BarWidget {
   Text {
     id: iconText
     color: Theme.textPrimary
-    font.family: Theme.fontMainFamily
+    font.family: Theme.fontIconFamily
     font.pixelSize: Theme.fontSize
-    textFormat: Text.RichText
-    text: Theme.iconSpan("&#xf1de;")
+    textFormat: Text.PlainText
+    text: "\uf1de"
   }
 }

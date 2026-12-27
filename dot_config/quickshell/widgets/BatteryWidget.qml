@@ -40,53 +40,57 @@ BarWidget {
     return normalized.indexOf("charging") !== -1
   }
 
+  readonly property color indicatorColor: {
+    if (root.charging) {
+      return Theme.batteryCharging
+    }
+
+    if (root.percent >= 0 && root.percent < 20) {
+      return Theme.batteryLow
+    }
+
+    return Theme.textPrimary
+  }
+
   function batteryIcon(percent) {
     if (percent < 20) {
-      return Theme.iconSpan("&#xf244;")
+      return "\uf244"
     }
 
     if (percent < 40) {
-      return Theme.iconSpan("&#xf243;")
+      return "\uf243"
     }
 
     if (percent < 60) {
-      return Theme.iconSpan("&#xf242;")
+      return "\uf242"
     }
 
     if (percent < 80) {
-      return Theme.iconSpan("&#xf241;")
+      return "\uf241"
     }
 
-    return Theme.iconSpan("&#xf240;")
+    return "\uf240"
   }
 
-  function chargingIcon() {
-    return Theme.iconSpan("&#xf0e7;")
-  }
+  Row {
+    spacing: 4
 
-  Text {
-    color: {
-      if (root.charging) {
-        return Theme.batteryCharging
-      }
-
-      if (root.percent >= 0 && root.percent < 20) {
-        return Theme.batteryLow
-      }
-
-      return Theme.textPrimary
+    BarMetric {
+      color: root.indicatorColor
+      sampleText: "100%"
+      text: root.percent >= 0 ? root.percent + "%" : "BAT N/A"
+      icon: root.percent >= 0 ? root.batteryIcon(root.percent) : ""
+      iconSample: "\uf240"
     }
-    font.family: Theme.fontMainFamily
-    font.pixelSize: Theme.fontSize
-    textFormat: Text.RichText
 
-    text: {
-      if (root.percent < 0) {
-        return "BAT N/A"
-      }
-
-      const chargingSuffix = root.charging ? " " + root.chargingIcon() : ""
-      return root.percent + "% " + root.batteryIcon(root.percent) + chargingSuffix
+    Text {
+      anchors.verticalCenter: parent.verticalCenter
+      visible: root.percent >= 0 && root.charging
+      textFormat: Text.PlainText
+      font.family: Theme.fontIconFamily
+      font.pixelSize: Theme.fontSize
+      color: root.indicatorColor
+      text: "\uf0e7"
     }
   }
 }

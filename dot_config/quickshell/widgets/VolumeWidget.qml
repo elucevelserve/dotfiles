@@ -37,26 +37,22 @@ Row {
 
   function volumeIcon(percent, muted) {
     if (muted) {
-      return Theme.iconSpan("&#xf6a9;")
+      return "\uf6a9"
     }
 
     if (percent < 34) {
-      return Theme.iconSpan("&#xf026;")
+      return "\uf026"
     }
 
     if (percent < 67) {
-      return Theme.iconSpan("&#xf027;")
+      return "\uf027"
     }
 
-    return Theme.iconSpan("&#xf028;")
+    return "\uf028"
   }
 
   function micIcon(muted) {
-    if (muted) {
-      return Theme.iconSpan("&#xf131;")
-    }
-
-    return Theme.iconSpan("&#xf130;")
+    return muted ? "\uf131" : "\uf130"
   }
 
   BarWidget {
@@ -82,16 +78,14 @@ Row {
       VolumeService.adjustSinkVolume(delta)
     }
 
-    Text {
-      id: outputText
+    BarMetric {
       color: root.hasSink ? root.volumeColor(root.sinkPercent, root.sinkMuted, Theme.textPrimary) : Theme.textPrimary
-      font.family: Theme.fontMainFamily
-      font.pixelSize: Theme.fontSize
-      font.bold: root.hasSink && !root.sinkMuted && root.sinkPercent > VolumeService.boostPercent
-      textFormat: Text.RichText
-      text: root.hasSink
-        ? root.sinkPercent + "% " + root.volumeIcon(root.sinkPercent, root.sinkMuted)
-        : "VOL N/A"
+      bold: root.hasSink && !root.sinkMuted && root.sinkPercent > VolumeService.boostPercent
+      sampleText: "200%"
+      sampleBold: true
+      text: root.hasSink ? root.sinkPercent + "%" : "VOL N/A"
+      icon: root.hasSink ? root.volumeIcon(root.sinkPercent, root.sinkMuted) : ""
+      iconSample: "\uf028"
     }
   }
 
@@ -118,18 +112,16 @@ Row {
       VolumeService.adjustSourceVolume(delta)
     }
 
-    Text {
-      id: micText
+    BarMetric {
       color: root.hasSource
         ? root.volumeColor(root.sourcePercent, root.sourceMuted, VolumeService.micActive ? Theme.micActive : Theme.textPrimary)
         : Theme.textPrimary
-      font.family: Theme.fontMainFamily
-      font.pixelSize: Theme.fontSize
-      font.bold: root.hasSource && !root.sourceMuted && root.sourcePercent > VolumeService.boostPercent
-      textFormat: Text.RichText
-      text: root.hasSource
-        ? root.sourcePercent + "% " + root.micIcon(root.sourceMuted)
-        : "MIC N/A"
+      bold: root.hasSource && !root.sourceMuted && root.sourcePercent > VolumeService.boostPercent
+      sampleText: "200%"
+      sampleBold: true
+      text: root.hasSource ? root.sourcePercent + "%" : "MIC N/A"
+      icon: root.hasSource ? root.micIcon(root.sourceMuted) : ""
+      iconSample: "\uf131"
     }
   }
 }
