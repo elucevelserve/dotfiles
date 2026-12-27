@@ -13,6 +13,7 @@ Scope {
     model: Quickshell.screens
 
     PanelWindow {
+      id: popupPanel
       required property var modelData
       screen: modelData
 
@@ -48,8 +49,10 @@ Scope {
         Repeater {
           model: NotificationState.popupItems
           delegate: NotificationItem {
+            required property var modelData
             notification: modelData
             popup: true
+            isPrimaryTimerScreen: Quickshell.screens.length === 0 || popupPanel.screen === Quickshell.screens[0]
           }
         }
       }

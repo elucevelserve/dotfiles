@@ -1,44 +1,56 @@
 // NotificationState.qml
-// Read-only projections + DND/focus state. The service is the source of
-// truth; this file exposes a thin, view-friendly API.
+// Read-only projections + DND/focus state.
 pragma Singleton
 import Quickshell
 import QtQuick
 import "../services"
-import "../theme"
 
 Singleton {
+  id: root
+
   property var service: NotificationService
-
   property bool dndEnabled: service.dndEnabled
-
   property int popupAutoDismissMs: 6000
 
   property bool centerVisible: false
+  property Item centerAnchorItem: null
+  readonly property int centerWidth: 420
+
+  property var _hoveredCounts: ({})
+  property int _hoverRevision: 0
+
   onCenterVisibleChanged: {
+    service.setCenterOpen(centerVisible)
     if (!centerVisible) service.markAllSeen()
   }
-  property var centerAnchorWindow: null
-  property int centerAnchorX: 0
-  property int centerAnchorY: 0
 
   function openCenter(widget) {
-    if (centerVisible) {
+    if (centerVisible && centerAnchorItem === widget) {
       centerVisible = false
       return
     }
-    // ponytail: pairwise close is fine for 2 popup windows; a third
-    // warrants a shared "current popup" discriminator state instead
     ControlCenterState.visible = false
-    const win = widget.panelWindow
-    const g = widget.mapToGlobal(widget.width, widget.height + Theme.popupGap)
-    centerAnchorWindow = win
-    centerAnchorX = Math.round(g.x - win.screen.x - centerWidth)
-    centerAnchorY = Math.round(g.y - win.screen.y)
+    TimeState.calendarVisible = false
+    centerAnchorItem = widget
     centerVisible = true
   }
 
-  readonly property int centerWidth: 420
+  function setPopupHovered(id, hovered) {
+    const key = String(id)
+    const cur = _hoveredCounts[key] || 0
+    const nextVal = Math.max(0, cur + (hovered ? 1 : -1))
+    if (nextVal === cur) return
+    const next = Object.assign({}, _hoveredCounts)
+    if (nextVal === 0) delete next[key]
+    else next[key] = nextVal
+    _hoveredCounts = next
+    _hoverRevision = _hoverRevision + 1
+  }
+
+  function isPopupHovered(id) {
+    void _hoverRevision
+    return (_hoveredCounts[String(id)] || 0) > 0
+  }
 
   function _allNotifications() {
     const tracked = service.tracked
@@ -57,19 +69,13 @@ Singleton {
 
   readonly property var popupItems: {
     void service.revision
-    const unconsumed = items.filter(n => !service.isConsumed(n.id))
-    // center and popups share the top-right corner — absorb instead of overlap
-    if (centerVisible) {
-      unconsumed.forEach(n => service.markConsumed(n.id))
-      return []
-    }
-    return unconsumed
+    if (centerVisible) return []
+    return items.filter(n => !service.isConsumed(n.id))
   }
 
   readonly property int popupCount: popupItems.length
 
   function setDndEnabled(v) { service.setDndEnabled(v) }
-
   function dismiss(id) { service.dismissNotification(id) }
   function clearAll() { service.clearAll() }
 
@@ -77,7 +83,6 @@ Singleton {
     if (!value || value.length === 0) return ""
     if (value.indexOf("://") !== -1) return value
     if (value.startsWith("/")) return "file://" + value
-    // anything else is a theme icon name ("" when the theme doesn't have it)
     return Quickshell.iconPath(value, true)
   }
 }

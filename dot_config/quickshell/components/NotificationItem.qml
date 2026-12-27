@@ -1,11 +1,8 @@
 // NotificationItem.qml
 // Single notification item used by both the center (row) and the popups.
 // popup: true = transient popup (expire timer, hover-pause, 2-line body);
-// popup: false = center row (time row shown). Click behavior is shared:
-// left = default/sole action else dismiss, middle = dismiss.
-import Quickshell
+// popup: false = center row (time row shown).
 import QtQuick
-import ".."
 import "../components"
 import "../services"
 import "../theme"
@@ -15,46 +12,59 @@ Rectangle {
   id: root
   property var notification: null
   property bool popup: false
+  property bool isPrimaryTimerScreen: true
+  property bool _hoverTracked: false
+
+  Component.onDestruction: {
+    if (root._hoverTracked && root.notification) {
+      NotificationState.setPopupHovered(root.notification.id, false)
+      root._hoverTracked = false
+    }
+  }
 
   color: Theme.notificationSurface
-  border.width: notification && notification.urgency >= 2 ? 2 : 1
+  border.width: root.notification && root.notification.urgency >= 2 ? 2 : 1
   border.color: {
-    if (notification && NotificationService.isUnseen(notification.id)) return Theme.textPrimary
-    if (notification && notification.urgency >= 2) return Theme.batteryLow
+    if (root.notification && NotificationService.isUnseen(root.notification.id)) return Theme.textPrimary
+    if (root.notification && root.notification.urgency >= 2) return Theme.batteryLow
     return Theme.notificationBorder
   }
   radius: Theme.borderRadius
   implicitHeight: column.implicitHeight + 16
-  width: popup ? 360 : (parent ? parent.width : 400)
+  width: root.popup ? 360 : (parent ? parent.width : 400)
 
   Accessible.role: Accessible.ListItem
-  Accessible.name: notification ? (notification.summary || "") : ""
+  Accessible.name: root.notification ? (root.notification.summary || "") : ""
   Accessible.focusable: true
 
   readonly property string mediaSource: {
-    if (!notification) return ""
-    const img = NotificationState.normalizeImageSource(notification.image || "")
+    if (!root.notification) return ""
+    const img = NotificationState.normalizeImageSource(root.notification.image || "")
     if (img) return img
-    const icon = NotificationState.normalizeImageSource(notification.appIcon || "")
-    return icon
+    return NotificationState.normalizeImageSource(root.notification.appIcon || "")
   }
   readonly property bool hasMedia: mediaSource.length > 0
 
-  readonly property real textColWidth: width - 56
+  readonly property real textColWidth: width - (hasMedia ? 56 : 16)
+
+  readonly property bool _popupHovered:
+    root.popup && !!root.notification && NotificationState.isPopupHovered(root.notification.id)
 
   Timer {
     id: expireTimer
-    running: root.popup && root.notification && expireMs > 0
-    interval: expireMs
+    running: root.popup && root.isPrimaryTimerScreen && !!root.notification && root.expireMs > 0 && !root._popupHovered
+    interval: root.expireMs
     repeat: false
-    onTriggered: NotificationService.markConsumed(root.notification.id)
+    onTriggered: {
+      if (root.notification) NotificationService.markConsumed(root.notification.id)
+    }
   }
 
   // expireTimeout: -1 = server default, 0 = never, critical forced to never
   readonly property real expireMs: {
-    if (!notification) return 0
-    if (notification.urgency >= 2) return 0
-    const t = notification.expireTimeout
+    if (!root.notification) return 0
+    if (root.notification.urgency >= 2) return 0
+    const t = root.notification.expireTimeout
     if (t === 0) return 0
     if (t > 0) return t
     return NotificationState.popupAutoDismissMs
@@ -66,19 +76,19 @@ Rectangle {
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
     acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-    // ponytail: QML Timer has no pause; restarts the full interval on
-    // unhover — remaining-time tracking not worth the code
     onContainsMouseChanged: {
-      if (!root.popup) return
-      if (containsMouse) expireTimer.stop()
-      else if (expireMs > 0) expireTimer.restart()
+      if (!root.popup || !root.notification) return
+      if (containsMouse !== root._hoverTracked) {
+        root._hoverTracked = containsMouse
+        NotificationState.setPopupHovered(root.notification.id, containsMouse)
+      }
     }
     onClicked: function(mouse) {
       if (mouse.button === Qt.MiddleButton) {
         root.dismiss()
         return
       }
-      const actions = (notification && notification.actions) || []
+      const actions = (root.notification && root.notification.actions) || []
       const def = actions.find(a => a.identifier === "default")
       if (def) def.invoke()
       else if (actions.length === 1) actions[0].invoke()
@@ -113,7 +123,7 @@ Rectangle {
         spacing: 2
 
         Text {
-          text: notification ? (notification.summary || "Notification") : ""
+          text: root.notification ? (root.notification.summary || "Notification") : ""
           color: Theme.textPrimary
           font.family: Theme.fontMainFamily
           font.pixelSize: Theme.fontSize
@@ -128,7 +138,7 @@ Rectangle {
           // maximumLineCount/elide work (RichText ignores both)
           textFormat: Text.StyledText
           linkColor: Theme.accent
-          text: notification ? NotificationService.formatBody(notification.body) : ""
+          text: root.notification ? NotificationService.formatBody(root.notification.body) : ""
           color: Theme.textMuted
           font.family: Theme.fontMainFamily
           font.pixelSize: Theme.fontSize
@@ -141,19 +151,14 @@ Rectangle {
             Qt.openUrlExternally(link)
             if (root.popup) root.dismiss()
           }
-          // links in Text get no cursor feedback by default
-          HoverHandler {
-            cursorShape: bodyText.hoveredLink ? Qt.PointingHandCursor : Qt.ArrowCursor
-          }
         }
 
         Text {
           textFormat: Text.RichText
           text: {
-            if (!notification) return ""
-            if (root.popup) return ""
-            const t = root.formatTime(notification)
-            if (notification && NotificationService.isArrivedDuringDnd(notification["id"])) {
+            if (!root.notification || root.popup) return ""
+            const t = root.formatTime(root.notification)
+            if (NotificationService.isArrivedDuringDnd(root.notification.id)) {
               return Theme.iconSpan("&#xf1f6;") + (t ? " " + t : "")
             }
             return t
@@ -168,17 +173,17 @@ Rectangle {
     }
 
     NotificationActionsBar {
-      visible: notification && (notification.actions || []).length > 0
+      visible: !!root.notification && (root.notification.actions || []).length > 0
       notification: root.notification
     }
   }
 
   function formatTime(notif) {
     if (!notif) return ""
-    const ms = NotificationService.getTime(notif["id"])
+    const ms = NotificationService.getTime(notif.id)
     if (!ms) return ""
     const d = new Date(ms)
-    const diff = Date.now() - d
+    const diff = TimeService.minuteDate.getTime() - ms
     if (diff < 60000) return "just now"
     if (diff < 3600000) return Math.floor(diff / 60000) + "m ago"
     if (diff < 86400000) return Math.floor(diff / 3600000) + "h ago"
@@ -186,6 +191,6 @@ Rectangle {
   }
 
   function dismiss() {
-    if (notification) NotificationState.dismiss(notification["id"])
+    if (root.notification) NotificationState.dismiss(root.notification.id)
   }
 }

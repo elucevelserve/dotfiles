@@ -1,7 +1,5 @@
 // NotificationService.qml
 // Thin adapter around Quickshell.Services.Notifications.NotificationServer.
-// Owns the server, holds DND state, and provides a send() proxy for in-process
-// sends. Reactivity is driven by reassigning the _notifications / _flags maps.
 // History persists to disk: the file is the source of truth across reloads
 // and restarts, so keepOnReload is off.
 pragma Singleton
@@ -16,11 +14,14 @@ Singleton {
   readonly property var tracked: _notifications
 
   property bool dndEnabled: false
-
+  property bool centerOpen: false
   property int revision: 0
 
   property var _notifications: ({})
   property var _flags: ({})
+  property bool _saveDirty: false
+  property bool _loaded: false
+  property bool _restoring: false
 
   property string _storePath: {
     const base = Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")
@@ -36,29 +37,26 @@ Singleton {
     imageSupported: true
   }
 
-  // Debounced save on every state change.
   Timer {
     interval: 1000
-    running: _saveDirty && _loaded
+    running: root._saveDirty && root._loaded
     onTriggered: {
-      _saveDirty = false
-      storeView.setText(JSON.stringify(_snapshot()))
+      root._saveDirty = false
+      storeView.setText(JSON.stringify(root._snapshot()))
     }
   }
-  property bool _saveDirty: false
-  property bool _loaded: false
 
   FileView {
     id: storeView
     path: root._storePath
     printErrors: false
     onLoaded: {
-      try { _restore(JSON.parse(text())) } catch (e) { console.warn("notifications.json unreadable:", e) }
-      _loaded = true
-      _bumpRevision()
+      try { root._restore(JSON.parse(text())) } catch (e) { console.warn("notifications.json unreadable:", e) }
+      root._loaded = true
+      root._bumpRevision(true)
     }
     onLoadFailed: err => {
-      _loaded = true
+      root._loaded = true
       if (err === FileViewError.FileNotFound) setText("[]")
     }
   }
@@ -79,7 +77,7 @@ Singleton {
         summary: n.summary || "",
         body: n.body || "",
         image: image,
-        urgency: n.urgency ?? 1, // 0 is low
+        urgency: n.urgency ?? 1,
         dnd: f.arrivedDuringDnd === true,
         time: f.time || 0
       })
@@ -89,15 +87,17 @@ Singleton {
   }
 
   // In-process notify() doesn't exist on the QML server type, so restores
-  // re-enter via our own D-Bus interface using notify-send. execDetached
-  // takes an argv list — strings must NOT be shell-quoted.
+  // re-enter via our own D-Bus interface using notify-send.
   function _restore(list) {
     if (!Array.isArray(list)) return
     for (const item of list) {
       if (item && item.dnd === true && !item.summary) {
+        _restoring = true
         dndEnabled = true
-        continue
+        _restoring = false
       }
+    }
+    for (const item of list) {
       if (!item || !item.summary) continue
       const args = ["notify-send", "-t", "0", "-u",
         item.urgency >= 2 ? "critical" : (item.urgency === 0 ? "low" : "normal")]
@@ -112,6 +112,7 @@ Singleton {
   }
 
   onDndEnabledChanged: {
+    if (_restoring) return
     _saveDirty = true
     if (dndEnabled) {
       const next = Object.assign({}, root._flags)
@@ -121,7 +122,8 @@ Singleton {
           consumed: true,
           suppressed: false,
           arrivedDuringDnd: existing.arrivedDuringDnd === true,
-          time: existing.time
+          time: existing.time,
+          unseen: existing.unseen === true
         }
       }
       root._flags = next
@@ -156,27 +158,39 @@ Singleton {
       next[sid] = notification
       root._notifications = next
 
-      // Keep the notification alive. Without this, the NotificationServer
-      // can discard (destroy) the QObject at any time, causing the Repeater
-      // delegate to hold a dangling reference.
+      // Keep the notification alive so delegates never hold a dangling QObject.
       notification.tracked = true
 
       const nextFlags = Object.assign({}, root._flags)
-      const existing = nextFlags[sid] || {}
       const hints = notification.hints || {}
       const isRestore = hints["x-restore-time"] !== undefined
-      nextFlags[sid] = root.dndEnabled && !isRestore
-        ? { consumed: true, suppressed: true, arrivedDuringDnd: true, time: Date.now(), unseen: true }
-        : isRestore
-          ? {
-            consumed: true,
-            suppressed: false,
-            arrivedDuringDnd: hints["x-restore-dnd"] === true,
-            time: Number(hints["x-restore-time"]) || Date.now()
-          }
-          : Object.assign({}, existing, { time: Date.now(), unseen: true })
+      if (isRestore) {
+        nextFlags[sid] = {
+          consumed: true,
+          suppressed: false,
+          arrivedDuringDnd: hints["x-restore-dnd"] === true,
+          time: Number(hints["x-restore-time"]) || Date.now(),
+          unseen: false
+        }
+      } else if (root.dndEnabled) {
+        nextFlags[sid] = {
+          consumed: true,
+          suppressed: true,
+          arrivedDuringDnd: true,
+          time: Date.now(),
+          unseen: true
+        }
+      } else {
+        nextFlags[sid] = {
+          consumed: root.centerOpen,
+          suppressed: false,
+          arrivedDuringDnd: false,
+          time: Date.now(),
+          unseen: !root.centerOpen
+        }
+      }
       root._flags = nextFlags
-      root._bumpRevision()
+      root._bumpRevision(isRestore)
 
       notification.closed.connect(function() {
         if (root._notifications[sid] === notification) {
@@ -194,13 +208,11 @@ Singleton {
     }
   }
 
-  function _bumpRevision() {
+  function _bumpRevision(skipSave) {
     revision = revision + 1
-    if (_loaded) _saveDirty = true
+    if (_loaded && !skipSave) _saveDirty = true
   }
 
-  // Re-enters via our own D-Bus interface (the QML server type has no
-  // in-process notify()). execDetached takes an argv list — no shell quoting.
   function send(notif) {
     if (!notif) return
     const args = ["notify-send"]
@@ -219,7 +231,6 @@ Singleton {
   function getActions(id) {
     const n = tracked[String(id)]
     if (!n) return []
-    // Quickshell NotificationAction: identifier + text.
     return (n.actions || []).map(a => {
       if (typeof a === "string") return { id: a, label: a, type: "button" }
       const aid = a.identifier || a.id
@@ -242,14 +253,33 @@ Singleton {
 
   function setDndEnabled(v) { dndEnabled = !!v }
 
+  function setCenterOpen(v) {
+    centerOpen = !!v
+    if (centerOpen) markAllConsumed()
+  }
+
   function markConsumed(id) {
     const f = root._flags[String(id)]
     if (!f || f.consumed) return
     root._flags = Object.assign({}, root._flags, { [String(id)]: Object.assign({}, f, { consumed: true }) })
-    root._bumpRevision()
+    root._bumpRevision(true)
   }
 
-  // Clear the unseen marker on all rows — called when the center closes.
+  function markAllConsumed() {
+    let changed = false
+    const next = Object.assign({}, root._flags)
+    for (const id in next) {
+      if (!next[id].consumed) {
+        next[id] = Object.assign({}, next[id], { consumed: true })
+        changed = true
+      }
+    }
+    if (changed) {
+      root._flags = next
+      root._bumpRevision(true)
+    }
+  }
+
   function markAllSeen() {
     let changed = false
     const next = Object.assign({}, root._flags)
@@ -261,7 +291,7 @@ Singleton {
     }
     if (changed) {
       root._flags = next
-      root._bumpRevision()
+      root._bumpRevision(true)
     }
   }
 

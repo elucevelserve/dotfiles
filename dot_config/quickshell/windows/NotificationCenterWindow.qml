@@ -15,14 +15,24 @@ PopupWindow {
   implicitWidth: NotificationState.centerWidth
   implicitHeight: 560
 
-  anchor.window: NotificationState.centerAnchorWindow
-  anchor.rect.x: NotificationState.centerAnchorX
-  anchor.rect.y: NotificationState.centerAnchorY
+  anchor.item: NotificationState.centerAnchorItem
+  anchor.edges: Edges.Bottom | Edges.Right
+  anchor.gravity: Edges.Bottom | Edges.Left
+  anchor.margins.bottom: Theme.popupGap
+  anchor.adjustment: PopupAdjustment.Slide
 
   // One-way sync: outside-click dismissal (popup_done) hides us, so reflect
   // that in state. The bell drives opening via NotificationState.openCenter().
   onVisibleChanged: {
-    if (!visible) NotificationState.centerVisible = false
+    if (visible) anchor.updateAnchor()
+    else NotificationState.centerVisible = false
+  }
+
+  Connections {
+    target: NotificationState
+    function onCenterAnchorItemChanged() {
+      if (root.visible) root.anchor.updateAnchor()
+    }
   }
 
   Shortcut {
