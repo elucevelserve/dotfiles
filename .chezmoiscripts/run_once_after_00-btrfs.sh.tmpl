@@ -1,0 +1,84 @@
+#!/bin/bash
+set -euo pipefail
+
+if [ "$(stat -f -c %T /)" != "btrfs" ]; then
+  echo "btrfs: / uses another filesystem, nothing to set up."
+  exit 0
+fi
+
+# subvolumes for data that changes a lot and can be rebuilt. Snapshots skip
+# nested subvolumes (btrfs-subvolume(8)), so deleting from these frees space
+# right away. This has to run before docker starts for the first time.
+is_subvolume() { [ "$(sudo stat -c %i "$1")" = 256 ]; }
+
+if ! sudo test -d /var/lib/docker; then
+  sudo btrfs subvolume create /var/lib/docker
+  sudo chmod 710 /var/lib/docker
+elif ! is_subvolume /var/lib/docker; then
+  echo "Skipped: /var/lib/docker already exists." >&2
+fi
+
+if ! sudo test -d /var/lib/containerd; then
+  sudo btrfs subvolume create /var/lib/containerd
+  sudo chmod 700 /var/lib/containerd
+elif ! is_subvolume /var/lib/containerd; then
+  echo "Skipped: /var/lib/containerd already exists." >&2
+fi
+
+if [ "$(stat -f -c %T "$HOME")" = "btrfs" ]; then
+  avd="$HOME/.android/avd"
+  if [ ! -d "$avd" ]; then
+    mkdir -p "$HOME/.android"
+    btrfs subvolume create "$avd"
+  elif ! is_subvolume "$avd"; then
+    echo "Skipped: $avd already exists." >&2
+  fi
+
+  # programs use this one all the time, so only replace it outside a desktop
+  cache="$HOME/.cache"
+  mkdir -p "$cache"
+  if ! is_subvolume "$cache"; then
+    if [ -z "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]; then
+      btrfs subvolume create "$cache.new"
+      cp -a --reflink=auto "$cache/." "$cache.new/"
+      mv -T "$cache" "$cache.old"
+      mv -T "$cache.new" "$cache"
+      rm -rf "$cache.old"
+    else
+      echo "Skipped: $cache is in use by the desktop." >&2
+    fi
+  fi
+fi
+
+# noatime: with snapshots, updating access times copies metadata (btrfs(5)).
+# Used from the next boot.
+if grep -qE '^[^#]*[[:space:]]btrfs[[:space:]].*\brelatime\b' /etc/fstab; then
+  sudo sed -i.before-noatime -E '/^[^#]*[[:space:]]btrfs[[:space:]]/ s/\brelatime\b/noatime/' /etc/fstab
+  sudo systemctl daemon-reload
+fi
+
+# monthly disk check, the period btrfs-scrub(8) recommends
+sudo systemctl enable --now btrfs-scrub@-.timer
+
+# snapshots of / and /home. create-config needs a subvolume.
+snapper_config() {
+  local name=$1 path=$2
+  shift 2
+  if [ ! -f "/etc/snapper/configs/$name" ]; then
+    if ! is_subvolume "$path"; then
+      echo "Skipped: no snapshots for $path, it isn't a subvolume." >&2
+      return
+    fi
+    sudo snapper -c "$name" create-config "$path"
+  fi
+  sudo snapper -c "$name" set-config TIMELINE_CREATE=yes TIMELINE_CLEANUP=yes "$@"
+}
+snapper_config root / \
+  TIMELINE_LIMIT_HOURLY=3 TIMELINE_LIMIT_DAILY=3 TIMELINE_LIMIT_WEEKLY=0 \
+  TIMELINE_LIMIT_MONTHLY=1 TIMELINE_LIMIT_YEARLY=0
+snapper_config home /home \
+  TIMELINE_LIMIT_HOURLY=2 TIMELINE_LIMIT_DAILY=2 TIMELINE_LIMIT_WEEKLY=0 \
+  TIMELINE_LIMIT_MONTHLY=0 TIMELINE_LIMIT_YEARLY=0
+sudo systemctl enable --now snapper-timeline.timer snapper-cleanup.timer
+
+echo "btrfs configured."
