@@ -72,6 +72,7 @@ run_backup() {
   run_restic backup "$HOME" \
     --one-file-system \
     --exclude-caches \
+    --exclude-if-present .last_build_id \
     --skip-if-unchanged \
     --compression auto \
     --tag automated \

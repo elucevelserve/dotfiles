@@ -8,4 +8,7 @@ OnFailure=restic-notify-failure@%n.service
 Type=oneshot
 Nice=10
 IOSchedulingClass=idle
+Environment=GOGC=20
+Environment=GOMEMLIMIT=768MiB
+MemoryHigh=1G
 ExecStart=%h/.local/bin/restic-backup backup
