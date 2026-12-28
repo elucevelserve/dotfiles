@@ -1,0 +1,25 @@
+#!/bin/bash
+set -euo pipefail
+{{ if .swap_esc_caps }}
+status=$(localectl status)
+layout=$(printf '%s\n' "$status" | awk -F': ' '/X11 Layout:/ {print $2}' | xargs)
+model=$(printf '%s\n' "$status" | awk -F': ' '/X11 Model:/ {print $2}' | xargs)
+variant=$(printf '%s\n' "$status" | awk -F': ' '/X11 Variant:/ {print $2}' | xargs)
+options=$(printf '%s\n' "$status" | awk -F': ' '/X11 Options:/ {print $2}' | xargs)
+
+[ -z "$layout" ] || [ "$layout" = "(unset)" ] && layout="us"
+[ "$model" = "(unset)" ] && model=""
+[ "$variant" = "(unset)" ] && variant=""
+[ "$options" = "(unset)" ] && options=""
+
+case ",$options," in
+  *,caps:swapescape,*)
+    echo "XKB caps:swapescape already enabled."
+    exit 0
+    ;;
+esac
+
+new_options="${options:+$options,}caps:swapescape"
+sudo localectl --no-convert set-x11-keymap "$layout" "$model" "$variant" "$new_options"
+echo "XKB caps:swapescape enabled ($layout / $new_options)."
+{{ end }}
